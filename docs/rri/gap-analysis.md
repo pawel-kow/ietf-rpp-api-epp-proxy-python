@@ -106,7 +106,7 @@ cases to define:
   and it is deleted after 30 days unless fixed. Proposal: answer 201 with status `inactive` and a `due` date. Q5
   covers this and the warning text.
 - **Status `pendingCreate`** (NIS2 risk assessment pending). RPP has the status label `pendingCreate`. Whether the
-  create answers 201 or 202 is the same question as [spec-issues.md](../../.spec/spec-issues.md#pending-operations-and-202).
+  create answers 201 or 202 is the same question as [spec-issues-linked.md](../../.spec/spec-issues-linked.md#pending-operations-and-202).
 
 **Read (`domainNames_read` → domain INFO, `recursive=false`)**. `RPP-Authorization` is not sent as `AuthInfo` (#22),
 see §8.2.
@@ -582,7 +582,7 @@ count against the ACL (2000 a minute) and the quota (50,000 a day, §6).
 ### 8.3 Open questions
 
 Each needs the maintainer's decision. The proposals are not implemented. The drafts of the spec issues for Q21, Q24, Q25 and
-Q27 are in the scratchpad of this analysis, for [spec-issues.md](../../.spec/spec-issues.md).
+Q27 are in the scratchpad of this analysis, for [spec-issues-new.md](../../.spec/spec-issues-new.md).
 
 | # | Question | Alternatives | Proposal |
 |---|---|---|---|
