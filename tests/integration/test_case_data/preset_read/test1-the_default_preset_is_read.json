@@ -130,6 +130,12 @@
               "id": "io.github.pawel-kow.rpp.verification",
               "name": "RPP Verification",
               "version": "0.1.0"
+            },
+            {
+              "@type": "extension",
+              "id": "io.github.pawel-kow.rpp.delegation-check",
+              "name": "RPP Delegation Check",
+              "version": "0.1.0"
             }
           ],
           "profiles": [],

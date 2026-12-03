@@ -3,9 +3,10 @@ from registry_adapter.rri.commands.shared.rri_command import run
 from registry_adapter.rri.xml.generated.domain_5_0 import Chholder, Chprov, Update
 
 
-def rri_domain_update(client, name: str, state: DomainState, client_transaction_id=None, n=1):
-    """UPDATE: the full state. What is left out is deleted."""
-    return run(client, client_transaction_id, write=True, n=n,
+def rri_domain_update(client, name: str, state: DomainState, client_transaction_id=None, n=1, codes: dict | None = None,
+                    payload_of=None):
+    """UPDATE: the full state. What is left out is deleted. `codes` map the DENIC codes whose meaning the caller knows."""
+    return run(client, client_transaction_id, write=True, n=n, codes=codes, payload_of=payload_of,
                registry_denic_de_domain_5_0_update=Update(**domain_names(name), **state.fields(name)))
 
 

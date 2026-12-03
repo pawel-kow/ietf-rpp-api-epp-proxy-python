@@ -26,7 +26,7 @@ DEFINITIONS = Definitions.load(RRI_REGISTRY, EXTENSIONS)
 PROFILE = DEFINITIONS.profiles["rri"]
 EXTENSION_IDS = ("de.denic.rpp.rri", "io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.domain-lock",
                  "io.github.pawel-kow.rpp.registry-changes", "io.github.pawel-kow.rpp.authinfo", "io.github.pawel-kow.rpp.release",
-                 "io.github.pawel-kow.rpp.verification")
+                 "io.github.pawel-kow.rpp.verification", "io.github.pawel-kow.rpp.delegation-check")
 
 
 def read(name):

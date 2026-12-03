@@ -10,7 +10,7 @@ from registry_setup import backend_parts
 from settings.load_settings import PROFILES
 
 RRI_EXTENSIONS = ("extensions.rri", "extensions.messages", "extensions.domain_lock", "extensions.registry_changes",
-                  "extensions.authinfo", "extensions.release", "extensions.verification")
+                  "extensions.authinfo", "extensions.release", "extensions.verification", "extensions.delegation_check")
 
 
 def registry_of(*modules: str) -> ExtensionRegistry:

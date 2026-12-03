@@ -85,3 +85,4 @@ The preset adds no functionality and no constraints of its own. The security con
 * contain the extension io.github.pawel-kow.rpp.authinfo through the preset de.denic.rpp.preset.rri #262
 * contain the extension io.github.pawel-kow.rpp.release through the preset de.denic.rpp.preset.rri #263
 * contain the extension io.github.pawel-kow.rpp.verification through the preset de.denic.rpp.preset.rri, whose verifications the profile constrains #264
+* contain the extension io.github.pawel-kow.rpp.delegation-check through the preset de.denic.rpp.preset.rri #265

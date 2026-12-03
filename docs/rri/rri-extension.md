@@ -24,7 +24,7 @@ organization = "DENIC"
 
 .# Abstract
 
-This document defines a private extension of the RESTful Provisioning Protocol (RPP) for a server whose registry operates the DENIC Registry Robot Interface (RRI) version 5.0. The extension defines the Request Contact Data Object, adds the General Request and Abuse contacts to the Domain Name Data Object, adds the General Request and Abuse URI Templates of a registrar to the Organisation Data Object, adds the data of the domain to the Create operation of the Domain Transfer Process Object, and adds to the Release Process Object of the release extension the choice whether the name servers of the domain name are kept. It also defines message types for the notifications of the registry about the expiry of domain names, which use the Component Objects of the message components extension.
+This document defines a private extension of the RESTful Provisioning Protocol (RPP) for a server whose registry operates the DENIC Registry Robot Interface (RRI) version 5.0. The extension defines the Request Contact Data Object, adds the General Request and Abuse contacts to the Domain Name Data Object, adds the General Request and Abuse URI Templates of a registrar to the Organisation Data Object, adds the data of the domain to the Create operation of the Domain Transfer Process Object, and adds to the Release Process Object of the release extension the choice whether the name servers of the domain name are kept.
 
 {mainmatter}
 
@@ -54,10 +54,13 @@ Verification information
 Release
 : The sponsoring client can return a domain name to the registry, which then administers it in place of a sponsoring client until another client takes it over, and chooses whether the name servers of the domain name are kept. The release and the message type of its notification are defined in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], which keeps the name servers. The base specifications and that extension define no data element for the choice.
 
-Registry notifications
-: The registry queues notifications of fifteen kinds for a client, for example a warning that domain names expire, a change of a domain name by the registry, or a request to verify a contact. The base specifications define message types for a few of them only [@!I-D.ietf-rpp-data-objects, section 9.19], and a Service Notice Message Object carries no structured data. Some notifications name several objects, while the Base Message Object refers to one object. The notifications of a lock of a domain name and of its removal are message types of the extension `io.github.pawel-kow.rpp.domain-lock` [@RPP-DOMAIN-LOCK], those of a change or a deletion of a domain name or a contact by the registry are message types of the extension `io.github.pawel-kow.rpp.registry-changes` [@RPP-REGISTRY-CHANGES], those of the expiry, the issue, and the withdrawal of authorisation information are message types of the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], that of the release of a domain name by the registry is a message type of the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], and those of the status of a domain name after a risk assessment and of a request to verify a contact are message types of the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION]. This extension defines message types for the other notifications. All of them use the Component Objects of the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES].
+Predelegation check
+: The registry checks the DNS data of a domain name before it delegates the domain name. A domain name whose check failed is registered with the status `failed` and is not delegated, and the registry deletes it after 30 days unless a later check passes. The base specifications define no object for the date of the deletion and no operation that repeats the check. The Process Object for both, and the message types of the notifications about the deletion, are defined in the extension `io.github.pawel-kow.rpp.delegation-check` [@RPP-DELEGATION-CHECK].
 
-The registry also limits what a client provisions with the data elements of the base specifications: it holds no host objects, a domain name has at least one holder, the contacts of a domain name are its holders and its request contacts, and a verification of a contact takes the values of the registry, with up to five per contact. These limits only constrain, so they are not part of the extension. They are specified as the DENIC RRI profile (`de.denic.rpp.profile.rri`, [rri-profile](rri-profile.md)). The preset `de.denic.rpp.preset.rri` ([rri-preset](rri-preset.md)) contains the extension, the message components extension, the extensions of the messages of the registry, the authorisation information extension, the release extension, and the verification extension, without the profile, and the preset `de.denic.rpp.preset.rri-strict` ([rri-strict-preset](rri-strict-preset.md)) applies the profile as well.
+Registry notifications
+: The registry queues notifications of fifteen kinds for a client, for example a warning that domain names expire, a change of a domain name by the registry, or a request to verify a contact. The base specifications define message types for a few of them only [@!I-D.ietf-rpp-data-objects, section 9.19], and a Service Notice Message Object carries no structured data. Some notifications name several objects, while the Base Message Object refers to one object. The notifications of a lock of a domain name and of its removal are message types of the extension `io.github.pawel-kow.rpp.domain-lock` [@RPP-DOMAIN-LOCK], those of a change or a deletion of a domain name or a contact by the registry are message types of the extension `io.github.pawel-kow.rpp.registry-changes` [@RPP-REGISTRY-CHANGES], those of the expiry, the issue, and the withdrawal of authorisation information are message types of the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], that of the release of a domain name by the registry is a message type of the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], those of the status of a domain name after a risk assessment and of a request to verify a contact are message types of the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION], and those of the expiry of domain names whose predelegation check failed are message types of the extension `io.github.pawel-kow.rpp.delegation-check` [@RPP-DELEGATION-CHECK]. All of them use the Component Objects of the message components extension `io.github.pawel-kow.rpp.messages` [@RPP-MESSAGES]. This extension defines no message type.
+
+The registry also limits what a client provisions with the data elements of the base specifications: it holds no host objects, a domain name has at least one holder, the contacts of a domain name are its holders and its request contacts, and a verification of a contact takes the values of the registry, with up to five per contact. These limits only constrain, so they are not part of the extension. They are specified as the DENIC RRI profile (`de.denic.rpp.profile.rri`, [rri-profile](rri-profile.md)). The preset `de.denic.rpp.preset.rri` ([rri-preset](rri-preset.md)) contains the extension, the message components extension, the extensions of the messages of the registry, the authorisation information extension, the release extension, the verification extension, and the delegation check extension, without the profile, and the preset `de.denic.rpp.preset.rri-strict` ([rri-strict-preset](rri-strict-preset.md)) applies the profile as well.
 
 ## Conventions and Terminology {#terminology}
 
@@ -93,9 +96,11 @@ The verification information of a contact and the verification of the holders of
 
 The release of a domain name is defined in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], as a Process Object of the Domain Name Data Object, so that a server of another registry can offer it without this extension. The choice whether the name servers are kept is a data element that this extension adds to the Release Process Object (#release-process), as [@!I-D.wullink-rpp-extension-guidelines, section 5.1] describes for a change of an existing object, the way an extension adds a data element to the Data Object of another extension. A release without the choice keeps the name servers.
 
-The notifications of the registry are defined as message types that extend the Base Message Object [@!I-D.ietf-rpp-data-objects, section 9.19.1], as [@!I-D.ietf-rpp-data-objects, section 5] recommends for extensions. Where a message type of the base specifications fits a notification, it is used: the notification of a completed transfer to the losing client is a Transfer Outcome Message Object. A message type for a notification that names several objects extends the Bulk Base Message Object of the message components extension [@!RPP-MESSAGES], which holds a list of object references in place of the single Object Type and Object Identifier of the Base Message Object. The notifications that a registry without the RRI can send as well, the lock of a domain name and a change or deletion by the registry, are message types of the extensions `io.github.pawel-kow.rpp.domain-lock` and `io.github.pawel-kow.rpp.registry-changes`, so that a server of another registry can offer them without this extension. The Process Objects of authorisation information and the message types about it are defined in the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], the release of a domain name and its message type in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], and the message types about the verification of contacts in the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION], for the same reason. The Component Objects that the message types of these extensions and of this extension share are defined once, in the message components extension, so that each `@type` value has one definition.
+The date on which the registry deletes a domain name whose predelegation check failed, and the repetition of the check, are defined in the extension `io.github.pawel-kow.rpp.delegation-check` [@RPP-DELEGATION-CHECK], as a Process Object of the Domain Name Data Object, so that a server of another registry can offer them without this extension.
 
-The extension is a dependent extension of the message components extension, which states how its message types become part of the Message Data Object, and names them in the member `rpp:messages` of its schema document (#message-type-mapping), because the base specifications define no extension point for message types [@!RPP-MESSAGES].
+The notifications of the registry are message types of other extensions, or of the base specifications where one fits: the notification of a completed transfer to the losing client is a Transfer Outcome Message Object. The notifications that a registry without the RRI can send as well, the lock of a domain name and a change or deletion by the registry, are message types of the extensions `io.github.pawel-kow.rpp.domain-lock` and `io.github.pawel-kow.rpp.registry-changes`, so that a server of another registry can offer them without this extension. The message types about authorisation information are defined in the extension `io.github.pawel-kow.rpp.authinfo` [@RPP-AUTHINFO], that of the release of a domain name in the extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE], those about the verification of contacts in the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION], and those about the expiry of domain names whose predelegation check failed in the extension `io.github.pawel-kow.rpp.delegation-check` [@RPP-DELEGATION-CHECK], for the same reason. The Component Objects that these message types share are defined once, in the message components extension [@RPP-MESSAGES], so that each `@type` value has one definition.
+
+The extension defines no message type, so it is not a dependent extension of the message components extension, and its schema document has no member `rpp:messages`.
 
 # Extension Overview {#overview}
 
@@ -109,10 +114,8 @@ This section identifies the extension.
 | RPP version          | [@!I-D.ietf-rpp-core], [@!I-D.ietf-rpp-data-objects], [@!I-D.ietf-rpp-json]                   |
 | Schema `$id`         | <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json> |
 | Changed base objects | `domainName`, `organisation`, `domainTransferProcess`, `message`, `releaseProcess` of `io.github.pawel-kow.rpp.release` |
-| New objects          | `requestContact`, `requestContactAvailability`, `requestTemplate`, and the message types of (#message-types) |
+| New objects          | `requestContact`, `requestContactAvailability`, `requestTemplate` |
 Table: Extension Overview
-
-A server that offers a preset with this extension MUST offer the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES] in the same preset, in version 0.1.0 or a later version with the same major version. The message types of (#message-types) refer to its Component Objects.
 
 A server that offers a preset with this extension MUST offer the release extension `io.github.pawel-kow.rpp.release` [@!RPP-RELEASE] in the same preset, in version 0.1.0 or a later version with the same major version. The extension adds members to the definitions `ext.release.releaseProcess.create` and `ext.release.releaseProcess.read` of the release extension, so a preset that has it without the release extension is invalid.
 
@@ -218,13 +221,13 @@ None.
 
 ### Data Elements {#message-data-elements}
 
-None. The message types of (#message-types) are message types of a dependent extension of the message components extension. The Data of a message follows its rules for them [@!RPP-MESSAGES]. A server that supports the extension sends a notification of the registry that a message type of this document or of the base specifications describes as a message of that type.
+None. A server that supports the extension sends a notification of the registry that a message type of the base specifications describes as a message of that type, such as the Transfer Outcome Message Object of (#transfer-create).
 
 A server whose preset also contains the extension `io.github.pawel-kow.rpp.registry-changes` [@RPP-REGISTRY-CHANGES] reports a deleted request contact (#request-contact) in a Contact Deletion Message Object with the Object Type `contact`, as a deleted contact.
 
 ### Operations {#message-operations}
 
-The values of the Message Type parameter (`type`) of the Query operation, and the Read and Delete operations, follow the rules of the message components extension for the message types of a dependent extension [@!RPP-MESSAGES]. The extension adds the Identifiers of the message types of (#message-types) to the values of `type`.
+None.
 
 # New Data Objects {#new-data-objects}
 
@@ -378,50 +381,6 @@ The Request Contact Data Object supports no Process Objects.
     * Description: The date and time of the most recent modification of the URI Template.
     * Constraints: (None)
 
-## Message Types {#message-types}
-
-This section defines the message types of the extension. A server uses each of them as the Data (`data`) of a Message Data Object [@!I-D.ietf-rpp-data-objects, section 15].
-
-| Identifier | Extends | Objects |
-| ---------- | ------- | ------- |
-| `domainExpiryWarningMessage` | `bulkBaseMessage` | several domain names |
-| `domainExpiryMessage` | `bulkBaseMessage` | several domain names |
-Table: Message Types of the Extension
-
-`bulkBaseMessage` is the Bulk Base Message Object of the message components extension [@!RPP-MESSAGES].
-
-### Domain Expiry Warning Message Object {#domain-expiry-warning-message}
-
-* Name: Domain Expiry Warning Message Object
-* Identifier: domainExpiryWarningMessage
-* Extends: Bulk Base Message Object [@!RPP-MESSAGES]
-* Description: Notification for the sponsoring client that domain names will expire and be deleted on the given dates.
-* Data Elements:
-  * Objects
-    * Identifier: objects
-    * Cardinality: 1+
-    * Mutability: read-only
-    * Data Type: Dated Object Reference Object [@!RPP-MESSAGES]
-    * Description: The domain names that will expire, each with the date and time of its expiry.
-    * Constraints:
-      * The Object Type of each entry MUST be `domainName`.
-
-### Domain Expiry Message Object {#domain-expiry-message}
-
-* Name: Domain Expiry Message Object
-* Identifier: domainExpiryMessage
-* Extends: Bulk Base Message Object [@!RPP-MESSAGES]
-* Description: Notification for the sponsoring client that domain names expired and were deleted.
-* Data Elements:
-  * Objects
-    * Identifier: objects
-    * Cardinality: 1+
-    * Mutability: read-only
-    * Data Type: Dated Object Reference Object [@!RPP-MESSAGES]
-    * Description: The domain names that expired, each with the date and time of its expiry.
-    * Constraints:
-      * The Object Type of each entry MUST be `domainName`.
-
 # Updated Process Objects {#updated-process-objects}
 
 This section defines the additions of the extension to existing Process Objects.
@@ -548,7 +507,7 @@ This section lists the endpoints that result from the new Data Object, derived b
 | Request Contact: availability | HEAD or GET | /requestContacts/{id}/availability   |
 Table: Endpoints of the Request Contact Data Object
 
-The data elements that the extension adds to the Domain Name Data Object, the Organisation Data Object, the Domain Transfer Process Object, and the Release Process Object do not have Direct Access and add no endpoints. The message types of the extension add no endpoints either: a client retrieves them at the messages endpoint [@!I-D.ietf-rpp-core, section 16.10] and selects them with the `type` query parameter (#message-operations).
+The data elements that the extension adds to the Domain Name Data Object, the Organisation Data Object, the Domain Transfer Process Object, and the Release Process Object do not have Direct Access and add no endpoints.
 
 The endpoints behave as defined for the corresponding operations in [@!I-D.ietf-rpp-core, section 16]:
 
@@ -620,21 +579,11 @@ RPP-Cltrid: ABC-12346
 RPP-Code: 01000
 ```
 
-Example request for the oldest message about the expiry of domain names:
-
-```http
-GET /messages?type=domainExpiryWarningMessage&type=domainExpiryMessage HTTP/1.1
-Host: rpp.example
-Authorization: Bearer <token>
-Accept: application/rpp+json
-RPP-Cltrid: ABC-12347
-```
-
 # JSON Schema {#json-schema}
 
 This section defines the JSON representation of the new and updated objects, following the rules of [@!I-D.ietf-rpp-json, section 4] and the Extension Framework of [@!I-D.ietf-rpp-json, section 7].
 
-The extension defines one JSON Schema document, <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json>. Its definitions are shown below. Every definition of the extension has the prefix `ext.rri.`. It refers to the Component Objects of the message components extension by their names, `#/$defs/ext.messages.<definition>` [@!RPP-MESSAGES]. It adds members to definitions of the release extension, which it names by the `$id` of its schema document [@!RPP-RELEASE].
+The extension defines one JSON Schema document, <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json>. Its definitions are shown below. Every definition of the extension has the prefix `ext.rri.`. It adds members to definitions of the release extension, which it names by the `$id` of its schema document [@!RPP-RELEASE].
 
 ## Extension Mapping {#extension-mapping}
 
@@ -665,19 +614,6 @@ The schema document states the Name, Identifier, Version, and New objects of (#o
     "id": "de.denic.rpp.rri",
     "version": "0.4.0",
     "objects": ["requestContact"]
-  }
-}
-```
-
-## Message Type Mapping {#message-type-mapping}
-
-The schema document maps the Identifier of each message type of the extension to its definition in the member `rpp:messages`, as the message components extension defines for a dependent extension [@!RPP-MESSAGES]:
-
-```json
-{
-  "rpp:messages": {
-    "domainExpiryWarningMessage": "#/$defs/ext.rri.domainExpiryWarningMessage.read",
-    "domainExpiryMessage": "#/$defs/ext.rri.domainExpiryMessage.read"
   }
 }
 ```
@@ -887,48 +823,6 @@ Reference schema (identifier only):
         "id": { "$ref": "#/$defs/identifier" }
       },
       "required": ["@type", "id"]
-    }
-  }
-}
-```
-
-## Message Objects {#json-messages}
-
-Each message type repeats the data elements that it inherits as top-level properties [@!I-D.ietf-rpp-json, section 6.2.16]. A message type that extends the Bulk Base Message Object [@!RPP-MESSAGES] does not declare `objectType` and `objectId`. The value of `objectType` of a referenced object is constrained with `allOf`.
-
-### Message Types
-
-Domain Expiry Warning Message Object:
-
-<!-- definition ext.rri.domainExpiryWarningMessage.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.domainExpiryWarningMessage.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "domainExpiryWarningMessage", "readOnly": true },
-        "objects": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "#/$defs/ext.messages.datedObjectReference.read" }, { "properties": { "objectType": { "const": "domainName" } } }] }, "readOnly": true }
-      },
-      "required": ["@type", "objects"]
-    }
-  }
-}
-```
-
-Domain Expiry Message Object:
-
-<!-- definition ext.rri.domainExpiryMessage.read -->
-```json
-{
-  "$defs": {
-    "ext.rri.domainExpiryMessage.read": {
-      "type": "object",
-      "properties": {
-        "@type": { "type": "string", "const": "domainExpiryMessage", "readOnly": true },
-        "objects": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "#/$defs/ext.messages.datedObjectReference.read" }, { "properties": { "objectType": { "const": "domainName" } } }] }, "readOnly": true }
-      },
-      "required": ["@type", "objects"]
     }
   }
 }
@@ -1247,25 +1141,6 @@ Example organisation read response of a registrar with request templates:
 
 ## Messages {#examples-messages}
 
-Example message read response with a Domain Expiry Warning Message Object about two domain names:
-
-<!-- example valid message.read -->
-```json
-{
-    "@type": "message",
-    "id": "02699380-9c7a-11de-8188-9ff72af94906",
-    "creationDate": "2026-11-12T00:00:00Z",
-    "status": "queued",
-    "data": {
-        "@type": "domainExpiryWarningMessage",
-        "objects": [
-            { "@type": "datedObjectReference", "objectType": "domainName", "objectId": "foo.example", "date": "2026-11-19T00:00:00Z" },
-            { "@type": "datedObjectReference", "objectType": "domainName", "objectId": "bar.example", "date": "2026-11-19T00:00:00Z" }
-        ]
-    }
-}
-```
-
 Example message read response for the losing client of a transfer:
 
 <!-- example valid message.read -->
@@ -1345,24 +1220,6 @@ The following domain update request validates against the Effective Schema, but 
     "contacts": [
         { "label": "abuse", "object": { "@type": "contact", "id": "DENIC-1000022-AB" } }
     ]
-}
-```
-
-Example message read response with a Domain Expiry Message Object that refers to a contact:
-
-<!-- example invalid message.read -->
-```json
-{
-    "@type": "message",
-    "id": "02699380-9c7a-11de-8188-9ff72af94907",
-    "creationDate": "2026-11-12T00:00:00Z",
-    "status": "queued",
-    "data": {
-        "@type": "domainExpiryMessage",
-        "objects": [
-            { "@type": "datedObjectReference", "objectType": "contact", "objectId": "DENIC-1000022-HOLDER", "date": "2026-11-12T00:00:00Z" }
-        ]
-    }
 }
 ```
 
@@ -1503,48 +1360,6 @@ Data Elements
 | ------------------ | ----------------- | ----- | ----------- | --------- | ----------- |
 | keepNameservers    | Keep Name Servers | 0-1   | create-only | Boolean   | Whether the server keeps the name servers of the domain name. |
 
-Object: domainExpiryWarningMessage
-
-Object Name: Domain Expiry Warning Message Object
-
-Object Type: Component
-
-Extends: bulkBaseMessage
-
-Description: Notification for the sponsoring client that domain names will expire and be deleted on the given dates.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| objects | Objects | 1+ | read-only | Dated Object Reference Object | The domain names that will expire, each with the date and time of its expiry. |
-
-Object: domainExpiryMessage
-
-Object Name: Domain Expiry Message Object
-
-Object Type: Component
-
-Extends: bulkBaseMessage
-
-Description: Notification for the sponsoring client that domain names expired and were deleted.
-
-Reference: [This-ID]
-
-Data Elements
-
-| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
-| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
-| objects | Objects | 1+ | read-only | Dated Object Reference Object | The domain names that expired, each with the date and time of its expiry. |
-
-Object: message (additions)
-
-Operation: query
-
-Parameters: the values of `type` (Message Type) include the identifiers of the message types above.
-
 # Security Considerations {#security}
 
 The extension inherits the authentication and authorisation services of the objects it extends [@!I-D.wullink-rpp-extension-guidelines, section 12]. A request contact is accessible to its sponsoring client only. A server MUST reject the use of another client's request contact in any operation, including as a data element of a domain name.
@@ -1562,8 +1377,6 @@ The expanded URI Template of a domain name's request contacts is published in th
 The General Request and Abuse Templates of an organisation are part of the public contact data of a registrar, which the registry publishes, and any client can read them [@!I-D.ietf-rpp-data-objects, section 14.3.2]. As for a request contact, a `mailto` template that names the mailbox of a natural person makes that address public.
 
 The Keep Name Servers carries no personal data. A release keeps the holders of the domain name, whose data the registry then holds without a sponsoring client.
-
-The message types of the extension name domain names and carry no contact information.
 
 # Internationalisation Considerations {#i18n}
 
@@ -1584,6 +1397,7 @@ The variable `{Ulabel}` expands to the U-label of the domain name. The encoding 
 * move the release process object, its data element of the processes object, and the domain release message type to the extension io.github.pawel-kow.rpp.release, which a preset with this extension contains, and add the data element keepNameservers to its release process object #263
 * move the verification information and holder verification objects, the data element verifications of the contact data object, the verification process object and its data element of the processes object, and the domain status and contact verification message types to the extension io.github.pawel-kow.rpp.verification, whose values and number of verifications the profile de.denic.rpp.profile.rri constrains #264
 * deliberate wire change: under the preset rri a claim, evidence, method or trust framework outside the lists of the registry, or more than five verifications, reach the registry and are refused with 400 02005, and under rri-strict the profile refuses them with 422 02308, both instead of 400 at the schema #264
+* move the domain expiry warning and domain expiry message types to the extension io.github.pawel-kow.rpp.delegation-check, which also defines the delegation check process of a domain name, so that this extension defines no message type and no longer refers to the extension io.github.pawel-kow.rpp.messages #265
 * deliberate wire change: under a preset without this extension, a domain name read shows no request contacts as entries of contacts labelled generalRequest or abuse, and a full update keeps the request contacts instead of removing them #286
 
 {toc="exclude"}
@@ -1641,6 +1455,8 @@ This appendix describes how a server that implements the extension maps it to RR
 | `verificationProcess` read              | domain INFO `recursive="true"`                        |
 | `releaseProcess` create                 | domain TRANSIT                                        |
 | `releaseProcess.keepNameservers`        | `disconnect`, negated                                 |
+| `delegationCheckProcess` read           | domain INFO, `domain:status` `failed` and `domain:expire` |
+| `delegationCheckProcess` create         | domain INFO, then domain UPDATE with the data of the INFO |
 Table: Mapping to RRI
 
 The registry holds 0 to 1 request contact of each role per domain name, so a domain name needs none. The backend profile of the implementation states this as `domainName.generalRequest` and `domainName.abuse` with `min_count` 0 and `max_count` 1. A read under a preset without this extension shows no request contacts of a domain name, and a full update under such a preset keeps them.
@@ -1695,6 +1511,20 @@ The implementation serves the Release Process Object of the extension `io.github
 * The Read, Update, and Delete of a Release Process Object have no RRI command.
 * MTEST (checked 2026-11-28) takes a TRANSIT without a Holder, although `63360082531` is in the code list of the registry, and the TRANSIT request has no Holder field, so the implementation sends none. The domain stays readable for the RegAcc after the TRANSIT, with another `regAcc`. It refuses TRANSIT of a `failed` domain with `53000080012` (seen on MTEST on 2026-11-28 with a domain whose name servers do not serve it; release_process/test5 checks the refusal of such a domain as 409 `02304`, not the code itself; a class 5 code, which the implementation maps explicitly, as it would answer 500 otherwise), and, seen on MTEST once and not checked by a case, it queued no `domainTransit` for the RegAcc that sent a TRANSIT of its own (its queue was empty right after), so the implementation expects none; the Domain Release Message Object arises for a release by the registry.
 
+The implementation serves the Delegation Check Process Object of the extension `io.github.pawel-kow.rpp.delegation-check` [@RPP-DELEGATION-CHECK] as follows:
+
+* A failed delegation is the status `failed` of the registry, after a failed predelegation check of a domain CREATE, or of a RESTORE of a domain that was `failed` before its deletion. A Read of the domain shows it as the status `inactive`, with `domain:expire` as its `due`.
+* A Read is a domain INFO. A domain in the status `failed` has a Delegation Check Process Object with the Result `failed` and the Deletion Deadline `domain:expire`, and without `domain:expire` it has no Deletion Deadline. A domain in another status has none (404 `02303`). A domain of another RegAcc (`domain:regAcc`) is refused (403 `02201`) in any status.
+* RRI has no command that repeats the predelegation check. A Create is a domain INFO, then, for a domain of the RegAcc in the status `failed`, a domain UPDATE with the data of the INFO: the holders, the General Request and Abuse contacts, the name server or Nsentry entries with their addresses, and the DNSKEYs. The registry runs the predelegation check on the UPDATE. For a domain in another status the implementation sends no UPDATE (409 `02304`), and for a domain of another RegAcc none either (403 `02201`).
+* The INFO and the UPDATE are two commands and not atomic. A change of the domain between them, by another request of the RegAcc, is replaced by the data of the INFO, because an UPDATE replaces all data of the domain.
+* When the check passes, the registry accepts the UPDATE and the domain leaves `failed`: it is `connect`, or `pendingCreate` while the risk assessment that the UPDATE starts runs, whose outcome the registry reports with `domainStatusUpdate` (a Domain Status Message Object of [@RPP-VERIFICATION]). The output has the Result `passed`.
+* When the check fails, the registry either accepts or refuses the UPDATE, and the implementation answers 422 `02306` in both cases:
+  * MTEST accepts the UPDATE of a `failed` domain whose name servers still fail the check (checked 2026-12-02): the result is `success`, the domain stays `failed` with the same `domain:expire`, and the reply carries the warning `33300102900` (Domain "Status" is "failed", with the deadline as its argument) and the predelegation code `53300102912` at warning level. The implementation takes a successful UPDATE whose messages contain `33300102900` or a predelegation code (`53300102902`, `53300102912`, `56300108812`, `63300102913`) as a failed check.
+  * When the registry refuses the UPDATE with a predelegation code, as it refuses the UPDATE of a `connect` domain with name servers that fail the check (`53300102912`, domain_update/test48), the UPDATE changes nothing, and the implementation maps the code.
+  * The code `53300100021` (a technical problem of the predelegation check, retry later) is not mapped, and answers 500 as any other code of class 5.
+* The registry sends `expireWarning` one week before `domain:expire` and `expire` on the deletion, only for domains in the status `failed`. On MTEST a `failed` domain is deleted after 1 day.
+* The Update and Delete of a Delegation Check Process Object have no RRI command.
+
 The implementation maps the notifications of the registry (QUEUE-READ) to the message types as follows:
 
 | RRI `msgType`                 | RPP message type             |
@@ -1716,7 +1546,7 @@ The implementation maps the notifications of the registry (QUEUE-READ) to the me
 | `contactVerificationRequired` | `contactVerificationMessage` |
 Table: Message Types of RRI
 
-The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], `authInfoExpiryMessage`, `authInfoIssueMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO], `domainReleaseMessage` that of [@RPP-RELEASE], and `domainStatusMessage` and `contactVerificationMessage` those of [@RPP-VERIFICATION]. A server maps a notification to them when its preset contains these extensions.
+The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], `authInfoExpiryMessage`, `authInfoIssueMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO], `domainReleaseMessage` that of [@RPP-RELEASE], `domainStatusMessage` and `contactVerificationMessage` those of [@RPP-VERIFICATION], and `domainExpiryWarningMessage` and `domainExpiryMessage` those of [@RPP-DELEGATION-CHECK]. A server maps a notification to them when its preset contains these extensions.
 
 The data of a notification maps as follows:
 
@@ -1798,7 +1628,11 @@ The implementation maps the refusals of the registry to RPP result codes as foll
 | Read of a Verification Process Object of a domain of another RegAcc without `RPP-Authorization` | 403 | 02201 |
 | release of a domain of another RegAcc (63300022003)                  | 403         | 02201           |
 | release of a domain under Registry Lock (53000080009), or of a `failed` domain | 409 | 02304       |
-| Update of either authorisation information Process Object, Read or Delete of an Authorisation Information Issue Process Object, Create, Update, or Delete of a Verification Process Object, or Read, Update, or Delete of a Release Process Object | 501 | 02101 |
+| Read of a Delegation Check Process Object of a domain that is not `failed` | 404 | 02303 |
+| Read or Create of a Delegation Check Process Object of a domain of another RegAcc | 403 | 02201 |
+| Create of a Delegation Check Process Object of a domain that is not `failed` | 409 | 02304 |
+| predelegation check failed on the UPDATE of a Create of a Delegation Check Process Object: a success with 33300102900 or a predelegation code as a warning, or a refusal with a predelegation code (53300102902, 53300102912, 56300108812, 63300102913) | 422 | 02306 |
+| Update of either authorisation information Process Object, Read or Delete of an Authorisation Information Issue Process Object, Create, Update, or Delete of a Verification Process Object, Read, Update, or Delete of a Release Process Object, or Update or Delete of a Delegation Check Process Object | 501 | 02101 |
 Table: Refusals of the implementation
 
 The registry does not document how it encodes a U-label in an expanded template.
@@ -1857,6 +1691,14 @@ The registry does not document how it encodes a U-label in an expanded template.
     <title>Verification Extension for the RESTful Provisioning Protocol (RPP)</title>
     <author initials="P." surname="Kowalik" fullname="Pawel Kowalik"/>
     <date year="2026" month="November"/>
+  </front>
+</reference>
+
+<reference anchor="RPP-DELEGATION-CHECK" target="https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/extensions/delegation-check-extension.md">
+  <front>
+    <title>Delegation Check Extension for the RESTful Provisioning Protocol (RPP)</title>
+    <author initials="P." surname="Kowalik" fullname="Pawel Kowalik"/>
+    <date year="2026" month="December"/>
   </front>
 </reference>
 

@@ -54,4 +54,5 @@ def test_an_offered_extension_is_described():
                                     "rri-extension.schema.json"}
     assert [e["id"] for e in extensions[1:]] == ["io.github.pawel-kow.rpp.messages", "io.github.pawel-kow.rpp.domain-lock",
                                                  "io.github.pawel-kow.rpp.registry-changes", "io.github.pawel-kow.rpp.authinfo",
-                                                 "io.github.pawel-kow.rpp.release", "io.github.pawel-kow.rpp.verification"]
+                                                 "io.github.pawel-kow.rpp.release", "io.github.pawel-kow.rpp.verification",
+                                                 "io.github.pawel-kow.rpp.delegation-check"]

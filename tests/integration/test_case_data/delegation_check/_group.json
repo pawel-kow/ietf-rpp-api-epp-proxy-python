@@ -1,0 +1,8 @@
+{
+  "when": {
+    "profile.domainName.processes.delegationCheckProcess.operations": {
+      "contains": "create"
+    }
+  },
+  "comment": "Skipped on epp-docker: the delegation check of a domain name is the delegation check extension, which only the RRI backend holds."
+}

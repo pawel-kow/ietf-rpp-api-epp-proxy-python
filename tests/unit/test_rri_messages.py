@@ -38,7 +38,8 @@ CHANGES = "io.github.pawel-kow.rpp.registry-changes"
 AUTHINFO = "io.github.pawel-kow.rpp.authinfo"
 RELEASE = "io.github.pawel-kow.rpp.release"
 VERIFICATION = "io.github.pawel-kow.rpp.verification"
-OWNERS = {"domainTransit": RELEASE, "domainStatusUpdate": VERIFICATION, "contactVerificationRequired": VERIFICATION, "authInfoExpire": AUTHINFO, "authInfo2Notify": AUTHINFO, "authInfo2Delete": AUTHINFO, "lockCreate": LOCK, "lockDelete": LOCK, "domainUpdate": CHANGES, "contactUpdate": CHANGES,
+DELEGATION_CHECK = "io.github.pawel-kow.rpp.delegation-check"
+OWNERS = {"expireWarning": DELEGATION_CHECK, "expire": DELEGATION_CHECK, "domainTransit": RELEASE, "domainStatusUpdate": VERIFICATION, "contactVerificationRequired": VERIFICATION, "authInfoExpire": AUTHINFO, "authInfo2Notify": AUTHINFO, "authInfo2Delete": AUTHINFO, "lockCreate": LOCK, "lockDelete": LOCK, "domainUpdate": CHANGES, "contactUpdate": CHANGES,
           "domainDelete": CHANGES, "contactDelete": CHANGES}
 
 
@@ -83,7 +84,7 @@ def test_every_notification_is_read_as_the_event_of_its_message_type(msg_type):
         assert (message.event.trStatus, message.event.objectId) == ("serverApproved", "foo.de")
         assert message.event.process.reqClientId == message.event.process.actClientId == "DENIC-1000002"
     else:
-        assert isinstance(message.event, ExtensionEvent) and message.event.extension_id == OWNERS.get(msg_type, "de.denic.rpp.rri")
+        assert isinstance(message.event, ExtensionEvent) and message.event.extension_id == OWNERS[msg_type]
 
 
 def test_a_query_by_type_reads_each_type_and_the_oldest_wins():

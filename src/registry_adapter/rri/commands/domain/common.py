@@ -10,6 +10,9 @@ from core.model.domain.domains import ContactReference, Domain, HostAttr, NS
 from core.model.domain.key_data import KeyData
 from core.model.domain.zone_record import ZoneRecord
 from core.model.shared.extension_values import ExtensionValues
+from core.result.error_response import ErrorResponse
+from core.result.result_code import ResultCode
+from registry_adapter.rri.commands.shared.rri_command import refused
 from registry_adapter.rri.commands.shared.rri_time import utc_time, utc_time_of_text
 from registry_adapter.rri.member_hooks import MemberHooks
 from registry_adapter.rri.statuses import rgp_status, status_labels
@@ -131,6 +134,11 @@ def state_of_domain(domain: Domain, members: MemberHooks | None = None) -> Domai
     contacts = [(label, contact.id) for contact in domain.contacts or [] for label in contact.types]
     return state_of(domain.name, registrants=[], contacts=contacts, ns=domain.ns, records=domain.records,
                     dns_sec=domain.dnsSEC, extension_fields=members.fields(domain.extensions) if members else None)
+
+
+def no_dns_data(client_transaction_id) -> ErrorResponse:
+    """RRI's CREATE and UPDATE hold at least one `dnsentry` (the XSDs), so a domain without DNS data has no request."""
+    return refused(ResultCode.UNIMPLEMENTED_OPTION, "A domain without DNS data cannot be expressed in RRI", client_transaction_id)
 
 
 def _datetime(value) -> str | None:

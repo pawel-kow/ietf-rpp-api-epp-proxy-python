@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/delegation-check-extension.schema.json",
+  "title": "RPP Delegation Check extension",
+  "description": "A Process Object with which the sponsoring client reads the deletion deadline of a domain name with a failed delegation and repeats its delegation check, and the message types about the deletion of such domain names. See docs/extensions/delegation-check-extension.md.",
+  "rpp:extension": {
+    "name": "RPP Delegation Check",
+    "id": "io.github.pawel-kow.rpp.delegation-check",
+    "version": "0.1.0",
+    "objects": []
+  },
+  "rpp:extends": {
+    "#/$defs/processes.read": "#/$defs/ext.delegationCheck.processes.read"
+  },
+  "rpp:messages": {
+    "domainExpiryWarningMessage": "#/$defs/ext.delegationCheck.domainExpiryWarningMessage.read",
+    "domainExpiryMessage": "#/$defs/ext.delegationCheck.domainExpiryMessage.read"
+  },
+  "$defs": {
+    "ext.delegationCheck.processes.read": {
+      "type": "object",
+      "properties": {
+        "delegationCheckProcess": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ext.delegationCheck.delegationCheckProcess.reference"
+          },
+          "readOnly": true
+        }
+      }
+    },
+    "ext.delegationCheck.delegationCheckProcess.create": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string",
+          "const": "delegationCheckProcess"
+        }
+      },
+      "required": [
+        "@type"
+      ]
+    },
+    "ext.delegationCheck.delegationCheckProcess.read": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string",
+          "const": "delegationCheckProcess",
+          "readOnly": true
+        },
+        "processId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "failed",
+            "passed"
+          ],
+          "readOnly": true
+        },
+        "deletionDeadline": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "result"
+      ]
+    },
+    "ext.delegationCheck.delegationCheckProcess.reference": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string",
+          "const": "delegationCheckProcess"
+        },
+        "processId": {
+          "type": "string",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "processId"
+      ]
+    },
+    "ext.delegationCheck.domainExpiryWarningMessage.read": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string",
+          "const": "domainExpiryWarningMessage",
+          "readOnly": true
+        },
+        "objects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ext.messages.datedObjectReference.read"
+              },
+              {
+                "properties": {
+                  "objectType": {
+                    "const": "domainName"
+                  }
+                }
+              }
+            ]
+          },
+          "readOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "objects"
+      ]
+    },
+    "ext.delegationCheck.domainExpiryMessage.read": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string",
+          "const": "domainExpiryMessage",
+          "readOnly": true
+        },
+        "objects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ext.messages.datedObjectReference.read"
+              },
+              {
+                "properties": {
+                  "objectType": {
+                    "const": "domainName"
+                  }
+                }
+              }
+            ]
+          },
+          "readOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "objects"
+      ]
+    }
+  }
+}

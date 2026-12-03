@@ -13,7 +13,7 @@ rpp_rri_tls_insecure_skip_verify: false
 # request that names none gets default_preset below.
 rpp_preset_signalling: media-type
 
-# The RRI extension (docs/rri/rri-extension.md) and the generic extensions for the messages, the authorisation information, the release of a domain name and the verification of contacts and domain names that it builds on
+# The RRI extension (docs/rri/rri-extension.md) and the generic extensions for the messages, the authorisation information, the release of a domain name, the verification of contacts and domain names and the delegation check of a domain name that it builds on
 # (docs/extensions/): request contacts, the transfer with the gainer's data, and the message types. Each adds itself, its leaves
 # and its preset to the profile.
 rpp_extensions:
@@ -24,6 +24,7 @@ rpp_extensions:
   - extensions.authinfo
   - extensions.release
   - extensions.verification
+  - extensions.delegation_check
 
 # The profile of this server (see config/backends/epp.yaml): DENIC's, src/settings/profiles/rri.yaml.
 rpp_backend_profile:

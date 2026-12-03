@@ -10,4 +10,5 @@ PARTS = {
     "io.github.pawel-kow.rpp.authinfo": "registry_adapter.rri.extensions.authinfo",
     "io.github.pawel-kow.rpp.release": "registry_adapter.rri.extensions.release",
     "io.github.pawel-kow.rpp.verification": "registry_adapter.rri.extensions.verification",
+    "io.github.pawel-kow.rpp.delegation-check": "registry_adapter.rri.extensions.delegation_check",
 }

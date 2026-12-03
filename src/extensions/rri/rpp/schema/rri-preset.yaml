@@ -1,4 +1,4 @@
-# The preset of DENIC's RRI (docs/rri/rri-preset.md): the extension de.denic.rpp.rri and the generic extensions for the messages, the authorisation information, the release of a domain name and the verification on top of the base preset.
+# The preset of DENIC's RRI (docs/rri/rri-preset.md): the extension de.denic.rpp.rri and the generic extensions for the messages, the authorisation information, the release of a domain name, the verification and the delegation check on top of the base preset.
 id: de.denic.rpp.preset.rri
 name: DENIC RRI preset
 description: RPP with the extension de.denic.rpp.rri for DENIC RRI behind RPP.
@@ -15,4 +15,5 @@ extensions:
   - {id: "io.github.pawel-kow.rpp.authinfo", version: "0.1.0"}
   - {id: "io.github.pawel-kow.rpp.release", version: "0.1.0"}
   - {id: "io.github.pawel-kow.rpp.verification", version: "0.1.0"}
+  - {id: "io.github.pawel-kow.rpp.delegation-check", version: "0.1.0"}
 profiles: []

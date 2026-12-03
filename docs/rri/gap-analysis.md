@@ -59,13 +59,13 @@ Legend for **Fit**: ✅ direct; 🟡 maps, with new orchestration or partial dat
 | contact CHECK (§6.5) | `contacts_availability`, `contacts_availabilityHead` | ✅ | `free` → available. `exist`/`invalid` → not available. Only works on your **own** handles. |
 | contact INFO (§6.6) | `contacts_read` | 🟡 | Own contacts only. No creation date, no sponsor, no status, see §3.2. |
 | domain CREATE (§6.7) | `domainNames_create` | 🟡 | See §3.1. Can end in `failed` or `pendingCreate` with result `success`. `authInfo` needs a second command. |
-| domain UPDATE (§6.8) | `domainNames_update`, `domainNames_updatePartial` | 🟡 | INFO first, then the complete UPDATE. Not for holder changes. |
+| domain UPDATE (§6.8) | `domainNames_update`, `domainNames_updatePartial` | 🟡 | INFO first, then the complete UPDATE. Not for holder changes. Also serves `delegationCheckProcess` create of the `delegation-check` extension ([delegation-check-extension.md](../extensions/delegation-check-extension.md)): for a `failed` domain, an UPDATE with the data of the INFO repeats the predelegation check, see §3.1. |
 | domain CHHOLDER (§6.9) | `domainNames_update`/`updatePartial` when `registrant` changes | 🟡 | Carries all domain data like UPDATE. Invalidates all AuthInfos. |
 | domain DELETE (§6.10) | `domainNames_delete` | ✅ | Moves to `redemptionPeriod` (30 days). The optional `Holder` cross-check is not used. |
 | domain RESTORE (§6.11) | `domainNameRestoreProcesses_create` | 🟠 | One step, no restore report. The EPP proxy does not implement restore today (501). See Q6. |
 | domain TRANSIT (§6.12) | `domainNameReleaseProcesses_create` (extension `release`, `keepNameservers` of `rri`, [release-extension.md](../extensions/release-extension.md)) | 🟡 | Releases the domain to DENIC: a create-only Process Object, not a push transfer (which designates a gaining client), see Q8. `disconnect` is always sent. Refused: another RegAcc 403, Registry Lock or `failed` 409. Not served by the base presets. |
 | domain CHECK (§6.13) | `domainNames_availability`, `domainNames_availabilityHead` | ✅ | `free` → available. Every other status → not available, with the status as `reason`. Accepts the U-label and the A-label, see §3.1. |
-| domain INFO (§6.14) | `domainNames_read`, plus each read-back | 🟡 | `recursive=false` for reads. `RPP-Authorization` → `AuthInfo` for foreign domains. See §3.1 for the fields. |
+| domain INFO (§6.14) | `domainNames_read`, plus each read-back, and `delegationCheckProcess` read of the `delegation-check` extension (`failed` and `Expire`) | 🟡 | `recursive=false` for reads. `RPP-Authorization` → `AuthInfo` for foreign domains. See §3.1 for the fields. |
 | domain CREATE-AUTHINFO1 (§6.15) | `authInfo` in domain create, PUT and PATCH; `authInfoProcess` create of the `authinfo` extension | 🟡 | The proxy hashes `authdata` (SHA-256, hex) and sends `AuthInfoHash`, never printed. The `authInfo` member has the registry's default lifetime, see Q4; the process sends the client's `expiryDate` as `expire` and checks no limit, see §4.3. |
 | domain DELETE-AUTHINFO1 (§6.16) | removing `authInfo` in PUT and PATCH; replacing it (delete, then create); `authInfoProcess` delete of the `authinfo` extension | 🟡 | Only one AuthInfo1 per domain, so a change is DELETE then CREATE, which is not atomic. |
 | domain CREATE-AUTHINFO2 (§6.17) | `authInfoIssueProcess` create of the `authinfo` extension (#250, [authinfo-extension.md](../extensions/authinfo-extension.md)) | 🟡 | Any registrar asks DENIC to post a code to the holders: 200 without a body of substance, 409 where one exists. The code is never returned. See §4.3. |
@@ -103,7 +103,8 @@ cases to define:
 
 - **Result `success` with status `failed`** (predelegation check failed). The domain exists but is not in the zone,
   and it is deleted after 30 days unless fixed. Proposal: answer 201 with status `inactive` and a `due` date. Q5
-  covers this and the warning text.
+  covers this and the warning text. The deadline and a retry of the check are the `delegationCheckProcess` of the
+  `delegation-check` extension (#265).
 - **Status `pendingCreate`** (NIS2 risk assessment pending). RPP has the status label `pendingCreate`. Whether the
   create answers 201 or 202 is the same question as [spec-issues.md](../../.spec/spec-issues.md#pending-operations-and-202).
 
@@ -119,7 +120,7 @@ cases to define:
 | `provMetadata.repositoryId`, `crClientId`, `upClientId`, `trDate` | — | Not present, so left out. |
 | `registrant`, `contacts` | `[Holder]`, `[General Request]`, `[Abuse Contact]` (handles) | Handles appear only on your own domain. For a foreign domain they are missing even with an AuthInfo. See §4.4 for several holders. |
 | `nameservers` / `dns` | `Nserver` → `ns` records with glue; `Nsentry` → `a`/`aaaa`/`mx`; `Dnskey` → `dnskey` | RRI name servers are always attributes, so a read always produces `dns.records` and never `nameservers`. A client that wrote `nameservers` reads back `dns`, see Q12. |
-| `expiryDate` | — | None. `Expire` (deletion date of a `failed` domain) is not an expiry, see §3.5. |
+| `expiryDate` | — | None. `Expire` (deletion date of a `failed` domain) is not an expiry, see §3.5. It is the `deletionDeadline` of the `delegationCheckProcess`. |
 | `authInfo` | `AuthInfo1`/`AuthInfo2` expiry dates; `AuthInfo: true` | RRI never returns the secret. Left out. |
 | `subordinateHosts` | — | No hosts. |
 | — | `VerificationDeadlineBefore…`, `[Dispute]`, verification blocks, `[RegAcc]` details | No place in RPP, see §4.5. |
@@ -220,7 +221,7 @@ Mapping of the 15 RRI message types (ref §9) to the RPP message data types:
 | RRI `msgType` | RPP `data` | Notes |
 |---|---|---|
 | `chprovAuthInfo` | `transferOutcomeMessage` (`trStatus` `serverApproved`, the process with the gaining client `new`) | No request or action dates beyond `msgtime`; `old`, the receiving RegAcc, is not represented. |
-| the 14 others | one message type each, of the `rri` extension (`domainExpiryWarningMessage`, `domainExpiryMessage`), of `verification` (`domainStatusMessage`, `contactVerificationMessage`, [verification-extension.md](../extensions/verification-extension.md)), of `release` (`domainReleaseMessage`, [release-extension.md](../extensions/release-extension.md)), of `authinfo` (`authInfoExpiryMessage`, `authInfoIssueMessage`, `authInfoWithdrawalMessage`, [authinfo-extension.md](../extensions/authinfo-extension.md)), of `domain-lock` (`domainLockMessage`, `domainUnlockMessage`, [domain-lock-extension.md](../extensions/domain-lock-extension.md)) or of `registry-changes` (`domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, `contactDeletionMessage`, [registry-changes-extension.md](../extensions/registry-changes-extension.md)) | [rri-extension.md](rri-extension.md#message-types) and its mapping appendix. Those about several objects (`expireWarning`, `expire`, `contactDelete`) extend the Bulk Base Message Object of `messages` ([messages-extension.md](../extensions/messages-extension.md)). |
+| the 14 others | one message type each, of `delegation-check` (`domainExpiryWarningMessage`, `domainExpiryMessage`, [delegation-check-extension.md](../extensions/delegation-check-extension.md)), of `verification` (`domainStatusMessage`, `contactVerificationMessage`, [verification-extension.md](../extensions/verification-extension.md)), of `release` (`domainReleaseMessage`, [release-extension.md](../extensions/release-extension.md)), of `authinfo` (`authInfoExpiryMessage`, `authInfoIssueMessage`, `authInfoWithdrawalMessage`, [authinfo-extension.md](../extensions/authinfo-extension.md)), of `domain-lock` (`domainLockMessage`, `domainUnlockMessage`, [domain-lock-extension.md](../extensions/domain-lock-extension.md)) or of `registry-changes` (`domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, `contactDeletionMessage`, [registry-changes-extension.md](../extensions/registry-changes-extension.md)) | the extension specifications and the mapping appendix of [rri-extension.md](rri-extension.md#rri-mapping). Those about several objects (`expireWarning`, `expire`, `contactDelete`) extend the Bulk Base Message Object of `messages` ([messages-extension.md](../extensions/messages-extension.md)). |
 
 Anything the proxy cannot translate (a `msgType` it has no type for, a message that lacks what its type needs, a message of the
 extension under a preset without it) is a `serviceNoticeMessage`, so a client can always read and acknowledge it. The

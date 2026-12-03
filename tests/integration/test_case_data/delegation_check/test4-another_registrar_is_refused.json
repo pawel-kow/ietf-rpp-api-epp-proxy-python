@@ -1,0 +1,174 @@
+{
+  "when": {
+    "profile.domainName.processes.delegationCheckProcess.operations": {
+      "contains": "create"
+    },
+    "env.domainName.processes.create.failed_dns_status": {
+      "not": null
+    }
+  },
+  "markers": [
+    "smoke"
+  ],
+  "test_id": "test4-another_registrar_is_refused",
+  "description": "Only the sponsoring client reads or retries the delegation check: another registrar is refused with 403 02201, and the domain stays failed with its sponsor.",
+  "setup": [
+    {
+      "comment": "Creates contact DC4; expects 201 01000. The registrant of the domain below.",
+      "include": "create_contact",
+      "with": {
+        "id": "{handle:a:DC4}"
+      }
+    },
+    {
+      "comment": "Creates domain dc4 of registrar a with registrant DC4 and name servers that do not serve it; expects 201 with the status of a failed check. The domain the steps below work on.",
+      "request": {
+        "method": "POST",
+        "url": "/domainNames",
+        "headers": {
+          "Authorization": "{auth:a}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}",
+          "Content-Type": "{rpp:content-type}"
+        },
+        "body_json": {
+          "@type": "domainName",
+          "name": "dc4-{random_name}.{tld}",
+          "authInfo": {
+            "@type": "authInfo",
+            "method": "authinfo",
+            "authdata": "Abc2345678"
+          },
+          "registrant": {
+            "@type": "contact",
+            "id": "{handle:a:DC4}"
+          },
+          "dns": {
+            "@type": "dnsData",
+            "records": [
+              {
+                "@type": "dnsRecord",
+                "name": "@",
+                "type": "ns",
+                "rdata": {
+                  "nsdname": "ns1.dc4-{random_name}.net."
+                }
+              },
+              {
+                "@type": "dnsRecord",
+                "name": "@",
+                "type": "ns",
+                "rdata": {
+                  "nsdname": "ns2.dc4-{random_name}.net."
+                }
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "@type": "domainName",
+          "status": [
+            {
+              "@type": "domainStatus",
+              "label": "{env:domainName.processes.create.failed_dns_status}"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "comment": "Reads delegationCheckProcess of domain dc4 as registrar b; expects 403 02201. The read this case checks.",
+      "request": {
+        "method": "GET",
+        "url": "/domainNames/dc4-{random_name}.{tld}/processes/delegationCheckProcesses/latest",
+        "headers": {
+          "Authorization": "{auth:b}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}"
+        }
+      },
+      "response": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "headers": {
+          "RPP-Code": "02201"
+        },
+        "body": {
+          "type": "urn:ietf:params:rpp:error"
+        }
+      }
+    },
+    {
+      "comment": "Creates delegationCheckProcess of domain dc4 as registrar b; expects 403 02201. The retry this case checks.",
+      "request": {
+        "method": "POST",
+        "url": "/domainNames/dc4-{random_name}.{tld}/processes/delegationCheckProcesses",
+        "headers": {
+          "Authorization": "{auth:b}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}",
+          "Content-Type": "{rpp:content-type}"
+        },
+        "body_json": {
+          "@type": "delegationCheckProcess"
+        }
+      },
+      "response": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "headers": {
+          "RPP-Code": "02201"
+        },
+        "body": {
+          "type": "urn:ietf:params:rpp:error"
+        }
+      }
+    },
+    {
+      "comment": "Reads delegationCheckProcess of domain dc4 as registrar a; expects 200 failed. The domain stays with its sponsor.",
+      "request": {
+        "method": "GET",
+        "url": "/domainNames/dc4-{random_name}.{tld}/processes/delegationCheckProcesses/latest",
+        "headers": {
+          "Authorization": "{auth:a}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "content_type": "application/rpp+json",
+        "headers": {
+          "RPP-Code": "01000"
+        },
+        "body": {
+          "@type": "delegationCheckProcess",
+          "result": "failed"
+        },
+        "fields": {
+          "deletionDeadline": {
+            "type": "not_null"
+          }
+        }
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "comment": "Deletes domain dc4; expects 200. MTEST keeps what a case creates, so the case deletes it.",
+      "include": "delete_domain",
+      "with": {
+        "name": "dc4-{random_name}.{tld}"
+      }
+    }
+  ]
+}

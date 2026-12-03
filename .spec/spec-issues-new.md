@@ -132,7 +132,7 @@ which describe the drafts as they were. The proxy follows the proposals, with th
   `baseMessage` joins the union.
 - Data-objects §2.5 does not say whether a derived object may restate an inherited data element with a derived Data Type, or
   leave out an inherited element. The Bulk Base Message Object of `io.github.pawel-kow.rpp.messages` holds a list of Object Reference
-  Objects, the expiry message types of `de.denic.rpp.rri` restate the list with Dated Object Reference Objects, and the message
+  Objects, the expiry message types of `io.github.pawel-kow.rpp.delegation-check` restate the list with Dated Object Reference Objects, and the message
   types that extend it leave out `objectType` and `objectId` of the Base Message Object. Json §6.2.16 says the schema of each message type repeats the inherited elements.
 - **Proxy:** the bulk message types declare neither `objectType` nor `objectId`, so a message with them fails the schema.
 - Message type identifiers of extensions share one namespace with those of the base, with no registry and no prefix rule
@@ -161,3 +161,16 @@ which describe the drafts as they were. The proxy follows the proposals, with th
   unconditional `required` (its top level and its `allOf` branches, not `if`, `then`, `else`, `anyOf`, `oneOf` or `not`) is refused with that
   profile, also for the patch of a domain, a contact and a host, whose removal of a whole member the object read for the patch (which a profile may not constrain, as a read of a foreign domain has no registrant) would not show. A constraint reported at the root of the object (`not` that forbids a member, `if` and `then`, `dependentRequired` and
   other constraints between members) is not enforced on a native patch.
+
+## Failed delegation of a domain name
+
+- A registry can register a domain name whose predelegation check failed, hold it out of the zone and delete it at a
+  deadline unless a later check passes (DENIC RRI status `failed`, [rri-5.0-reference.md](../docs/rri/rri-5.0-reference.md) §5.3).
+  Data-objects §9.3.1 defines `inactive` as "delegation information has not been associated with the object", while such a
+  domain has name servers, and no status value says that the delegation was refused. The drafts define no operation that
+  repeats a check the server runs: an Update without a change (data-objects §11.3) has no defined effect.
+- **Proxy (RRI, #265):** the domain name has the status `inactive` with `due` = the deletion deadline. The
+  `io.github.pawel-kow.rpp.delegation-check` extension adds `delegationCheckProcess`: a Read at `latest` (result `failed`,
+  `deletionDeadline`, otherwise 404) and a Create that repeats the check (200 without `Location` and result `passed`, a
+  failing check 422 `02306`, a domain that is not failed 409 `02304`), served on RRI by an INFO and an UPDATE with the same
+  data, which is not atomic.

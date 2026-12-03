@@ -20,7 +20,7 @@ from registry_adapter.rri.commands.domain.auth_info import (
 )
 from registry_adapter.rri.commands.domain.check import rri_domain_check
 from registry_adapter.rri.commands.domain.common import (
-    handle_and_ace, has_auth_info1, state_of, state_of_domain,
+    handle_and_ace, has_auth_info1, no_dns_data, state_of, state_of_domain,
 )
 from registry_adapter.rri.commands.domain.create import rri_domain_create
 from registry_adapter.rri.commands.domain.delete import rri_domain_delete
@@ -33,12 +33,6 @@ from registry_adapter.rri.member_hooks import MemberHooks
 logger = logging.getLogger(__name__)
 
 AUTH_INFO = "authInfo"
-
-
-def _no_dns_data(client_transaction_id) -> ErrorResponse:
-    """RRI's CREATE and UPDATE hold at least one `dnsentry` (the XSDs), so a domain without DNS data has no request."""
-    return refused(ResultCode.UNIMPLEMENTED_OPTION, "A domain without DNS data cannot be expressed in RRI",
-                   client_transaction_id)
 
 
 def _partly_applied(what: str, first: OperationResponse, error: ErrorResponse) -> PartiallyApplied:
@@ -100,7 +94,7 @@ class RriDomainGateway:
         except UnsupportedFeature as e:      # what an extension cannot state in a command of RRI
             return refused(e.code, str(e), client_transaction_id)
         if not state.dnsentries(domain.name):
-            return _no_dns_data(client_transaction_id)
+            return no_dns_data(client_transaction_id)
         created = rri_domain_create(self.client, domain.name, state, client_transaction_id)
         if isinstance(created, ErrorResponse) or password is None:
             return self._named(created, domain.name)
@@ -141,7 +135,7 @@ class RriDomainGateway:
             dns_sec=wanted.dnsSEC, extension_fields=extension_fields,
         )
         if not after.dnsentries(wanted.name):
-            return _no_dns_data(client_transaction_id)
+            return no_dns_data(client_transaction_id)
         keep_auth_info = AUTH_INFO in wanted.unchanged
         password = wanted.authInfo.pw if wanted.authInfo else None
         if not keep_auth_info and password is not None and not valid_auth_info1(password):
@@ -198,7 +192,7 @@ class RriDomainGateway:
         except UnsupportedFeature as e:      # what an extension cannot state in a command of RRI
             return refused(e.code, str(e), client_transaction_id)
         if not state.dnsentries(transfer.name):
-            return _no_dns_data(client_transaction_id)
+            return no_dns_data(client_transaction_id)
         resp = rri_domain_chprov(self.client, transfer.name, state, transfer.authInfo.pw, client_transaction_id)
         if isinstance(resp, ErrorResponse):
             return resp
