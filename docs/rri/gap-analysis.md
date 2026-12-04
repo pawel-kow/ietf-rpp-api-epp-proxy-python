@@ -9,7 +9,8 @@ are in [refactoring.md](refactoring.md). Decisions that are the maintainer's to 
 [Open questions](#7-open-questions). Each one is a point where a wrong assumption would be expensive to unwind
 (see [process.project.md](../agents/process.project.md)).
 
-Status: analysis only. No code has been changed.
+Status: the mapping of §2 to §6 is implemented, with the decisions of §7. What RRI provides and RPP does not yet
+carry is inventoried in [§8](#8-coverage-rri-data-not-yet-available-in-rpp).
 
 ## 1. Summary
 
@@ -105,14 +106,15 @@ cases to define:
   and it is deleted after 30 days unless fixed. Proposal: answer 201 with status `inactive` and a `due` date. Q5
   covers this and the warning text.
 - **Status `pendingCreate`** (NIS2 risk assessment pending). RPP has the status label `pendingCreate`. Whether the
-  create answers 201 or 202 is the same question as [spec-issues.md](../../.spec/spec-issues.md#pending-operations-and-202).
+  create answers 201 or 202 is the same question as [spec-issues-linked.md](../../.spec/spec-issues-linked.md#pending-operations-and-202).
 
-**Read (`domainNames_read` → domain INFO, `recursive=false`, with `AuthInfo` from `RPP-Authorization` if given)**
+**Read (`domainNames_read` → domain INFO, `recursive=false`)**. `RPP-Authorization` is not sent as `AuthInfo` (#22),
+see §8.2.
 
 | RPP `domainName.read` | RRI INFO | Gap |
 |---|---|---|
 | `name`, `uName` | `domain:ace`, `domain:handle` | |
-| `status` | `Status` + `RegistryLock` | Mapping in §3.5. |
+| `status` | `Status` + `RegistryLock` | Mapping in §3.5. `RegistryLock` is not read yet, see §8.1. |
 | `provMetadata.spClientId` (required) | `regAcc/regAccId` | Present for own and foreign domains. |
 | `provMetadata.crDate` | `RegistrationDate` | This is a string that can read `before 2011-05-31…`. Such a value is not a date-time, so it is left out. |
 | `provMetadata.upDate` | `Changed` | |
@@ -120,9 +122,10 @@ cases to define:
 | `registrant`, `contacts` | `[Holder]`, `[General Request]`, `[Abuse Contact]` (handles) | Handles appear only on your own domain. For a foreign domain they are missing even with an AuthInfo. See §4.4 for several holders. |
 | `nameservers` / `dns` | `Nserver` → `ns` records with glue; `Nsentry` → `a`/`aaaa`/`mx`; `Dnskey` → `dnskey` | RRI name servers are always attributes, so a read always produces `dns.records` and never `nameservers`. A client that wrote `nameservers` reads back `dns`, see Q12. |
 | `expiryDate` | — | None. `Expire` (deletion date of a `failed` domain) is not an expiry, see §3.5. |
-| `authInfo` | `AuthInfo1`/`AuthInfo2` expiry dates; `AuthInfo: true` | RRI never returns the secret. Left out. |
+| `authInfo` | `AuthInfo1`/`AuthInfo2` expiry dates; `AuthInfo: true` | RRI never returns the secret. Left out. The AuthInfo1 expiry is the `authInfoProcess` of the `authinfo` extension; `AuthInfo2` and `AuthInfo: true` are lost, see §8.3. |
 | `subordinateHosts` | — | No hosts. |
-| — | `VerificationDeadlineBefore…`, `[Dispute]`, verification blocks, `[RegAcc]` details | No place in RPP, see §4.5. |
+| — | `VerificationDeadlineBefore…`, verification blocks | The `verificationProcess` of the `rri` extension (§4.5), a read of its own. |
+| — | `[Dispute]`, `[RegAcc]` name, email, phone, changed | `[Dispute]` has no place, see §8.3. The `[RegAcc]` details are the `organisations_read` of the RegAcc, a read of its own. |
 
 **Update (`domainNames_update` PUT, `domainNames_updatePartial` PATCH)**
 
@@ -172,10 +175,10 @@ RRI contact types: `PERSON` and `ORG` (holders), and `REQUEST` (a URI template f
 | `id` | `Handle` | Must be `DENIC-<RegAcc number>-<suffix>`, 9–32 characters. The proxy can check the prefix up front. |
 | `kind` `individual` / `org` | `Type` `PERSON` / `ORG` | |
 | `name` | `Name` (1) | Required, and **immutable** after create (`63220080801` → 4xx). |
-| `organizations` | `Organisation` (0–n) | Allowed only on `PERSON` (`63200080900`). For an `ORG` the organisation is the `Name`, which the mapper must swap. |
-| `addresses` | `Address` 1–n, `PostalCode`, `City`, `CountryCode` | No region/state (`sp`) field. A Card `region` → 501. |
+| `organizations` | `Organisation` (0–n) | Allowed only on `PERSON` (`63200080900`). For an `ORG` the organisation is the `Name`, which the mapper must swap. Only the first `Organisation` is read, and an update deletes the others, see §8.3. |
+| `addresses` | `Address` 1–n, `PostalCode`, `City`, `CountryCode` | No region/state (`sp`) field. A Card `region` → 501. More than 3 street lines → 501 (the EPP limit), see §8.1. |
 | `localizations` (EPP `postalInfo loc`) | — | One form only → 501. |
-| `emails` | `Email` (1–n) | EPP allows one email, RRI several. |
+| `emails` | `Email` (1–n) | EPP allows one email, RRI several. The proxy reads only the first and refuses `email-1` (501), so an update deletes the others, see §8.1. |
 | `phones` voice | `Phone` (exactly 1, **mandatory** since 2026-01-28) | A second voice number → 501. A Card without a phone → DENIC refuses it (`63200042402`). Q13: check that up front? |
 | `phones` fax | — | No fax in RRI 5.0 → 501. |
 | `status`, `authInfo`, `disclose` | — | 501. |
@@ -212,7 +215,7 @@ is 501 already.
 |---|---|---|
 | `messages_query` | QUEUE-READ | One message, the oldest. `Msgcnt` → `RPP-Queue-Size`. The RPP `type` query parameter could become `msgType`, but the type names differ, so the proxy would need a type map, see Q15. |
 | `messages_read(id)` | QUEUE-READ, then compare ids | As `flows/messages.py` does for EPP. Only the head can be read. |
-| `messages_delete(id)` | QUEUE-DELETE `msgid` | Only the oldest (`63650063607` → 409?). |
+| `messages_delete(id)` | QUEUE-DELETE `msgid` | Only the oldest of the queue or of a `msgType`: on `63650063607` the proxy finds the `msgType` and deletes with it. The reply has no `msgcnt` (#172). |
 | `messages_create` | — | 501, unchanged. |
 
 Mapping of the 15 RRI message types (ref §9) to the RPP message data types:
@@ -235,9 +238,9 @@ extension under a preset without it) is a `serviceNoticeMessage`, so a client ca
 | `failed` | `inactive`, with `due` ← `Expire` and a `reason` | The domain is not in the zone and is deleted at `Expire`. Q5. |
 | `pendingCreate` | `pendingCreate` | Exclusive, per DENIC. |
 | `serverHold` | `serverHold` | NIS2 quarantine. Exclusive. |
-| `redemptionPeriod` | `rgpRedemptionPeriod` + `pendingDelete` (as EPP RGP does) | INFO does not list this status (ref §5.3); only CHECK shows it. Whether INFO works on a domain in RGP is unverified. |
-| `RegistryLock: true` | `serverUpdateProhibited`, `serverDeleteProhibited`, `serverTransferProhibited` (reason "registry lock") | |
-| `[Dispute]` | — | No label fits. Leave it out, or use `serverTransferProhibited`? (Q5) |
+| `redemptionPeriod` | `rgpRedemptionPeriod` + `pendingDelete` (as EPP RGP does) | INFO does not list this status (ref §5.3); only CHECK shows it. Whether INFO works on a domain in RGP is unverified. The read shows `pendingDelete` only: `rgpRedemptionPeriod` is held as the RGP status and not rendered (#105). |
+| `RegistryLock: true` | `serverUpdateProhibited`, `serverDeleteProhibited`, `serverTransferProhibited` (reason "registry lock") | Not implemented: `domain_from_rri` does not read `registryLock`, see §8.1. |
+| `[Dispute]` | — | No label fits. Left out, see §8.3 (Q5). |
 | `free`, `invalid` | CHECK only | → availability `reason`. |
 
 ## 4. Cross-cutting gaps
@@ -304,7 +307,8 @@ Writing several holders needs the same decision.
 
 ### 4.5 NIS2 data
 
-RRI 5.0 carries, with no RPP place for it:
+RRI 5.0 carries, with no place for it in the RPP drafts (the `rri` extension gives the blocks and the deadlines a place,
+#251, moving to a generic extension in #264):
 
 - contact verification blocks (claims, result, reference, timestamp, evidence, method, trust framework);
 - domain `VerificationDeadlineBeforeDedelegation` / `…BeforeDeletion`, and the deadline infos `16350000040`/`41`
@@ -374,7 +378,8 @@ separate `Result` value. The proposal:
 
 The RPP error `detail` should carry the DENIC code and text (`DENIC 63300022003: This domain is administered by
 another provider`). DENIC tells clients to parse the code, not the text. `success` with `warning`/`error`
-messages (for example the predelegation warnings) has no RPP place except the response body. The proxy logs it.
+messages (for example the predelegation warnings) has no RPP place except the response body. The proxy logs the
+codes of the warnings and errors, and drops the infos, see §8.3.
 
 ## 6. Operational constraints the proxy must respect
 
@@ -396,23 +401,195 @@ Each needs the maintainer's decision before implementation.
 
 | # | Question | Proposal |
 |---|---|---|
-| Q1 | How to read and write domains with 2–5 holders, given one RPP `registrant`. | First holder as `registrant`, the others as `contacts` labelled `registrant`. Spec issue. |
+| Q1 | How to read and write domains with 2–5 holders, given one RPP `registrant`. | First holder as `registrant`, the others as `contacts` labelled `registrant`. Implemented ([rri-profile.md](rri-profile.md)). |
 | Q2 | Contact labels for GeneralRequest and Abuse, and how a `REQUEST` contact (URI template) appears in RPP. | The data object `requestContact` of the `rri` extension, and the domain members `generalRequest` and `abuse` ([rri-extension.md](rri-extension.md)). Confirmed by the maintainer (#131). |
 | Q3 | Transfer (CHPROV): proxy-built data (A), a request extension (B), or 501 (C). | B, the `rri` extension ([rri-extension.md](rri-extension.md)). Confirmed by the maintainer (#133). |
-| Q4 | AuthInfo1: lifetime (always 30 days, or from a client value), and whether the proxy checks the 8–16 character charset itself. | Default 30 days. Check up front → 422 `2306`. |
-| Q5 | RPP status for `failed` and for DISPUTE. | `failed` → `inactive` with `due`. DISPUTE left out. |
+| Q4 | AuthInfo1: lifetime (always 30 days, or from a client value), and whether the proxy checks the 8–16 character charset itself. | The registry's default (MTEST: the next day, #134); a client value through the `authInfoProcess`. The charset is checked up front → 422 `2306`. |
+| Q5 | RPP status for `failed` and for DISPUTE. | `failed` → `inactive` with `due`, implemented without a `reason`. DISPUTE left out, open in §8.3. |
 | Q6 | Restore: one-step RESTORE on `restoreProcesses_create`, and what to do with a `restoreReport`. | RESTORE when no report is given. With a report → 501. |
 | Q7 | Answer when the second command of a request fails (e.g. CREATE succeeded, CREATE-AUTHINFO1 failed). | 202 with the first command's headers and a logged warning, like the failed read-back today. Or a Problem with the second error and a detail that the domain was created. |
-| Q8 | TRANSIT: expose it (push transfer to `DENIC`?) or not. | Not exposed. |
-| Q9 | CREATE-AUTHINFO2: expose it, and where. | Not exposed in the first version. |
-| Q10 | regacc INFO as `organisations_read`. | Later. Read-only. |
+| Q8 | TRANSIT: expose it (push transfer to `DENIC`?) or not. | The `releaseProcess` of the `release` extension, not a push transfer (#252, #263). |
+| Q9 | CREATE-AUTHINFO2: expose it, and where. | The `authInfoIssueProcess` of the `authinfo` extension, create only (#250, #262). |
+| Q10 | regacc INFO as `organisations_read`. | Implemented, read-only (#249). |
 | Q11 | `lgr` on RRI. | Refuse any `lgr`, unless one configured name for the DENIC repertoire is given. |
 | Q12 | Reads always render name servers as `dns` records (RRI has no host objects). Is that acceptable for clients that wrote `nameservers`? | Yes. Document it in a spec issue. |
 | Q13 | Check the mandatory phone in the proxy (400/422) or let DENIC refuse it. | Let DENIC refuse it. One rule source. |
 | Q14 | Contact `status` (required in RPP, absent in RRI). | Synthesise `ok`. |
-| Q15 | Message type names for the RPP `type` filter, and `domainStatusUpdate` → `reviewResponseMessage` or `serviceNoticeMessage`. | `serviceNoticeMessage` for everything except `chprovAuthInfo` and `expire`/`domainDelete`. Ignore `type`, as the EPP profile does. |
-| Q16 | NIS2 verification and deadlines in RPP. | An RPP extension or DENIC profile. Out of scope for the first version. Spec issue. |
+| Q15 | Message type names for the RPP `type` filter, and `domainStatusUpdate` → `reviewResponseMessage` or `serviceNoticeMessage`. | One message type per `msgType` (§3.4), and `type` is a `msgType` filter (#248). |
+| Q16 | NIS2 verification and deadlines in RPP. | The `rri` extension (#251), moving to a generic extension with the DENIC lists in the profile (#264). |
 | Q17 | The sponsor id of an RRI session. | Per session, derived from the login handle (`DENIC-<n>`), because one deployment serves several RegAccs (the MTEST run uses two). Confirmed by the maintainer, see [refactoring.md §3.2](refactoring.md#32-session-and-authentication) (P1). |
 | Q18 | The CTID echo when a request causes several commands. | Echo the client's `RPP-Cltrid` unchanged and send `<cltrid>-n` on the extra commands. |
 | Q19 | Concurrent write `53000000012`: 409 or 500. | 409 (`2304`?), because the client may retry. |
 | Q20 | K/V or XML on the wire. | XML, see [refactoring.md](refactoring.md#33-rri-wire-format). |
+
+## 8. Coverage: RRI data not yet available in RPP
+
+This section lists, field by field and operation by operation, what an RRI 5.0 client gets today, and where an RPP client
+of the proxy gets it. The aim is that a client can switch from RRI to RPP without losing RRI data, and ideally with no
+more calls. The inventory was checked against the code of `263-rri-split-release` @ 9d92052 (`main` with #266, the
+stacked #268, #269 and the work in progress of #263): what the RRI XML mappers in
+[registry_adapter/rri/](../../src/registry_adapter/rri/) read and return. Rows marked *unverified* rest on the
+reference only.
+
+The proxy speaks XML (Q20), so the K/V-only differences of the reference (keyword spellings, `Version`, the K/V codes of
+`contactUpdate` and `authInfo2Delete`, older layouts with `RegAccId` at top level) do not reach RPP. XML carries
+everything K/V does.
+
+Legend for **Class**: ✅ mapped; 🔜 planned, in the issue named; ❌ lost, dropped or only logged, with the open question
+or the decision. **Calls** compares the RPP requests a client sends with the RRI requests: `=` the same, `+n` more.
+
+| Class | Rows |
+|---|---|
+| ✅ mapped | 62 |
+| 🔜 planned | 7 (#105, #143, #172, #271, #272 twice, #273); the notes name further open issues (#22, #134, #140, #258, #264, #265) |
+| ❌ lost, with an open question (§8.3) | 14 |
+| ❌ lost, by a decision already taken | 3 |
+| All rows | 86 |
+| …of them with more RPP calls than RRI (§8.2) | 6 |
+
+### 8.1 Inventory
+
+**Session and transaction**
+
+| RRI (ref) | RPP | Class | Calls | Where, note |
+|---|---|---|---|---|
+| LOGIN `user`, `password` (§6.1) | HTTP Basic, cached session | ✅ | = | `session/rri_client.py`. 10 failed logins block the user for 1 h (§6). |
+| LOGOUT (§6.2) | session teardown | ✅ | = | Not sent on shutdown (#144). |
+| `tr:stid` (§3.3) | `RPP-Svtrid` | ✅ | = | `rri_command.run`. Reads have no STID. |
+| `tr:ctid` (§3.3) | `RPP-Cltrid`, sent on writes, `-n` on further commands (Q18) | ✅ | = | QUEUE-DELETE is sent without a CTID, which RRI allows. |
+| `tr:result` and the first `error` message (§3.4, §4) | `RPP-Code`, HTTP status, Problem `detail` with the DENIC code | ✅ | = | `result_codes.py`, §5. |
+| `info`, `warning` and `error` messages of a `success` (§3.2) | — | ❌ Q21 | — | `run` logs the codes of warnings and errors and drops the infos. The cases are the rows marked Q21 below. |
+| `msg:message/@msgcnt` of QUEUE-READ (§6.20) | `RPP-Queue-Size` | ✅ | = | |
+| QUEUE-DELETE has no `msgcnt` (§6.21) | `RPP-Queue-Size` of the Delete | 🔜 #172 | +0 | A QUEUE-READ after the delete, which costs no quota. |
+
+**Domain CHECK and INFO**
+
+| RRI (ref) | RPP | Class | Calls | Where, note |
+|---|---|---|---|---|
+| CHECK `handle`, `ace`, `status` (§6.13) | `domainNames_availability`, `reason` "The domain is <status>" | ✅ | = | `commands/domain/check.py`. |
+| INFO `handle`, `ace` (§6.14) | `name` (A-label), `uName` with a configured LGR (Q11) | ✅ | = | `domain_from_rri`. Without an LGR the U-label is derived from the A-label. |
+| INFO `status` `connect`, `failed`, `pendingCreate`, `serverHold` | `ok`, `inactive`, `pendingCreate`, `serverHold` | ✅ | = | `statuses.py`. `inactive` has no `reason` (Q5), part of #271. |
+| INFO `status` `redemptionPeriod` | `pendingDelete`; `rgpRedemptionPeriod` is not rendered | 🔜 #105 | = | Whether INFO works in RGP is *unverified*. |
+| INFO `expire` of a `failed` domain | `due` of `inactive` | ✅ | = | A PATCH of such a domain is 501 (#143). |
+| INFO `registryLock` (§5.2, §8) | `server*Prohibited` with reason "registry lock" (§3.5) | 🔜 #271 | = | Not read: a locked domain reads `ok`. |
+| INFO `authInfo1` (own domain) | `authInfoProcess` Read, `expiryDate` | ✅ | +1 | `authinfo` extension. 404 when there is none. |
+| INFO `authInfo2` (own domain) | — | ❌ Q22 | — | Not read. `authInfoIssueProcess` has no Read. |
+| INFO `authInfo` `true` (foreign domain) | — | ❌ Q22 | — | Not read. |
+| INFO `contact` handles: holders, `generalrequest`, `abusecontact` | `registrant`, `contacts` labelled `registrant` (Q1), `generalRequest`, `abuse` | ✅ | = | |
+| INFO `dnsentry` NS (with glue), A, AAAA, MX, DNSKEY | `dns.records` | ✅ | = | Never `nameservers` (Q12). DENIC computes the DS, which INFO does not return. |
+| INFO `disputeData` (own domain) | — | ❌ Q23 | — | Not read. |
+| INFO `registrationDate`, a date | `provMetadata.crDate` | ✅ | = | |
+| INFO `registrationDate` `before 2011-05-31…` | — | ❌ Q26 | — | Left out, as no timestamp. |
+| INFO `verificationDeadlineBeforeDedelegation`, `…BeforeDeletion` | `verificationProcess` Read, `holdDeadline`, `deletionDeadline` | ✅ | +1 | `rri` extension, generic in #264. A recursive INFO of its own. |
+| INFO `changed` | `provMetadata.upDate` | ✅ | = | |
+| INFO `regAcc/regAccId` | `provMetadata.spClientId` | ✅ | = | `unknown` for a domain in RGP without one (spec-issues "Sponsor of a deleted domain"). |
+| INFO `regAcc` `name`, `email`, `phone`, `changed` | `organisations_read` of the RegAcc | ✅ | +1 | regacc INFO, from the same registry data (*unverified* that both are equal). |
+| recursive INFO, own domain: the data of the holders, GR and Abuse | `contacts_read` per holder, request contact read per GR and Abuse | ✅ | +1 to +7 | `domain_from_rri` reads `recursive=false`. |
+| recursive INFO, own domain: the verification blocks of the holders | `verificationProcess.holders`, or `contacts_read` | ✅ | +1 | `verificationProcess` exists only when a deadline does. |
+| INFO with `authInfo` of a foreign domain: deadlines, claims and result of the holders | `verificationProcess` Read with `RPP-Authorization` | ✅ | = | `rri_verification_process_info`. |
+| INFO with `authInfo` of a foreign domain: the holders' data without handles | — | ❌ Q24 | — | A domain read ignores `RPP-Authorization` (#22), and an aggregation needs an identifier. |
+| recursive INFO of a foreign domain without `authInfo`: ORG holder data, GR and Abuse templates | — | ❌ Q24 | — | |
+
+**Domain writes**
+
+| RRI (ref) | RPP | Class | Calls | Where, note |
+|---|---|---|---|---|
+| CREATE, holders 1–5, GR, Abuse, `Nserver`/`Nsentry`/`Dnskey` (§6.7) | `domainNames_create` | ✅ | = | Six holders are 501, not 422 (#140). |
+| CREATE `success` with status `failed` (`53300102912`, `33300102900` with the date) | 201, read back `inactive` with `due` | ✅ | = | The retry of the check is #265. |
+| …which name server failed the predelegation check, and why (texts and arguments) | — | ❌ Q21 | — | Only the codes are logged. |
+| CREATE `pendingCreate` (`53000080014`) | 201, read back `pendingCreate` | ✅ | = | 201 or 202 is open (spec-issues "Pending operations and 202"). |
+| warning `46000108827` (DNSKEY without the SEP flag) | — | ❌ Q21 | — | Logged by its code. |
+| infos `16350000040`, `16350000041` in CREATE, UPDATE, CHHOLDER, CHPROV, AUTHINFO replies: the deadline | `verificationProcess` Read | ✅ | +1 | |
+| …their argument `VerificationClaims` | — | ❌ Q21 | — | Not in INFO (§4.5), so only in the `domainStatusMessage` notices that follow. |
+| UPDATE (§6.8) | `domainNames_update`, `domainNames_updatePartial` | ✅ | = | The proxy sends INFO, UPDATE, INFO (§8.2). |
+| UPDATE of a `failed` domain, which connects it | PATCH 501 | 🔜 #143 | = | |
+| CHHOLDER (§6.9) | PUT or PATCH that changes the holders | ✅ | = | |
+| info `16330088732` (AuthInfos deleted) of CHHOLDER and TRANSIT | — | ❌ Q21 | — | Follows from the rules, stated in the extension specs. |
+| DELETE (§6.10) | `domainNames_delete` | ✅ | = | The optional `Holder` cross-check is not offered. |
+| info `13350000001` of DELETE: the domain went to the dispute holder, with no RGP | — | ❌ Q21 | — | The client is told the domain was deleted. |
+| RESTORE (§6.11) | `domainNameRestoreProcesses_create` | ✅ | = | No report (Q6). |
+| TRANSIT `disconnect` (§6.12) | `releaseProcess` Create, `keepNameservers` | ✅ | = | #263. |
+| CREATE-AUTHINFO1 `hash`, `expire` (§6.15) | `authInfo` of the domain; `authInfoProcess` Create with `expiryDate` | ✅ | = | Lifetime without `expire`: #134. |
+| `createAuthInfo1Data/expire` in the reply | output of the `authInfoProcess` Create, from an INFO | ✅ | = | Whether RRI returns it is *unverified*; the proxy reads INFO. |
+| DELETE-AUTHINFO1 (§6.16) | removing `authInfo`; `authInfoProcess` Delete | ✅ | = | |
+| CREATE-AUTHINFO2 (§6.17) | `authInfoIssueProcess` Create | ✅ | = | The refusal code of a status that does not allow it: #258. |
+| CHPROV with the full data and `authInfo` (§6.18) | `domainNameTransferProcesses_transferCreate` with the `rri` request data | ✅ | = | |
+
+**Contacts and request contacts**
+
+| RRI (ref) | RPP | Class | Calls | Where, note |
+|---|---|---|---|---|
+| CHECK `free`, `exist`, `invalid` (§6.5) | `contacts_availability`, `reason` "The contact is <status>" | ✅ | = | |
+| `handle` | `id`; `spClientId` from its prefix | ✅ | = | |
+| `type` `PERSON`, `ORG` | `contactInfo.kind` | ✅ | = | |
+| a change of `type` by UPDATE (§5.1) | PUT or PATCH of `kind` | 🔜 #273 | = | Answered with success and not sent. `ROLE` is read as an individual (*unverified* that RRI returns it). |
+| `name` | `name.full`, or the organisation of an `ORG` | ✅ | = | Immutable: 422. |
+| `organisation`, the first | `organizations.org` | ✅ | = | |
+| `organisation`, the further ones (0–n) | — | ❌ Q25 | — | Not read, and an update deletes them. |
+| `postal/address` 1–n, `postalCode`, `city`, `countryCode` | `addresses.addr` | ✅ | = | |
+| …more than 3 address lines on an update | 501 | 🔜 #272 | = | The EPP limit. |
+| `email`, the first | `emails.email` | ✅ | = | |
+| `email`, the further ones (1–n) | `email-1`, … | 🔜 #272 | = | Not read, and an update deletes them. |
+| `phone` (1) | `phones.voice` | ✅ | = | |
+| `verificationInformation` 0–5 | `contact.verifications` | ✅ | = | `rri` extension, generic in #264. Kept on an update without them. |
+| `changed` | `provMetadata.upDate` | ✅ | = | No creation date in RRI. |
+| `disputeReference` | — | ❌ Q23 | — | Not read. |
+| (no contact status) | `status` `ok` (Q14) | ✅ | = | |
+| REQUEST `handle`, `uri-template`, `changed` | `requestContact` | ✅ | = | Delete is 501, as in RRI. |
+
+**RegAcc (regacc INFO, §6.19)**
+
+| RRI | RPP | Class | Calls | Where, note |
+|---|---|---|---|---|
+| `handle`, `name`, `postal`, `email`, `memberacc`, `changed` | `organisation` `id`, Card, `parent`, `upDate` | ✅ | = | `commands/organisation/common.py`. |
+| `phone`, `fax` 0–n | `voice`, `voice-1`, `fax`, `fax-1`, … | ✅ | = | A number that gives no rpp-telephone-uri is left out (decided, spec-issues "Phone numbers"). |
+| `url` 0–n | `links.url`, the first with a scheme | ❌ decided | — | No Card key for a further link (spec-issues "Localized and additional entries"). |
+| `contact` GR and Abuse (`type`, `uri-template`, `changed`) | `generalRequestTemplate`, `abuseTemplate` | ✅ | = | |
+
+**Messages (QUEUE-READ, QUEUE-DELETE, §9)**
+
+| RRI | RPP | Class | Calls | Where, note |
+|---|---|---|---|---|
+| `msgid`, `msgtime` | `id`, `creationDate` | ✅ | = | |
+| `msgType` of QUEUE-READ and QUEUE-DELETE | `type` of the Query; a Read or Delete of a message that is not the head | ✅ | = | Up to 15 QUEUE-READs, which cost no quota. |
+| `expireWarning`, `expire` (domains with `expire`) | `domainExpiryWarningMessage`, `domainExpiryMessage` | ✅ | = | Move to the delegation check extension in #265. |
+| `authInfoExpire`, `authInfo2Notify`, `authInfo2Delete` | `authInfoExpiryMessage`, `authInfoIssueMessage`, `authInfoWithdrawalMessage` | ✅ | = | `authinfo` extension. |
+| `chprovAuthInfo` `new` | `transferOutcomeMessage` | ✅ | = | |
+| `chprovAuthInfo` `old` | — | ❌ decided | — | The receiving RegAcc itself (rri-extension, mapping). |
+| `domainDelete`, `domainUpdate`, `contactUpdate`, `contactDelete` | messages of `registry-changes` | ✅ | = | |
+| `lockCreate`, `lockDelete` | messages of `domain-lock` | ✅ | = | |
+| `domainTransit` | `domainReleaseMessage` | ✅ | = | |
+| `domainStatusUpdate`: holders, status, deadlines, notices | `domainStatusMessage` | ✅ | = | Generic in #264. |
+| `contactVerificationRequired`: claims, count, earliest domains, notices | `contactVerificationMessage` | ✅ | = | Generic in #264. |
+| `msg:domain/msg:handle` (U-label) | — | ✅ | = | A domain is referred to by its A-label, from which the U-label follows. |
+| `msg:message` `code`, `text`, `argument` | Registry Notice Object | ✅ | = | |
+| `msg:message/@level` | — | ❌ decided | — | Not represented (rri-extension, mapping). |
+
+### 8.2 Reads and writes that take more calls
+
+RPP spreads over several resources what one RRI INFO returns. Each RPP read is one RRI INFO, so the extra calls also
+count against the ACL (2000 a minute) and the quota (50,000 a day, §6).
+
+| Task | RRI requests | RPP requests (RRI requests the proxy sends) | Gap |
+|---|---|---|---|
+| The full state of an own domain: data, holders, GR, Abuse, deadlines and blocks, AuthInfo1, RegAcc | 1 (INFO `recursive="true"`) | 1 domain read, 1–5 contact reads, 0–2 request contact reads, 1 `verificationProcess`, 1 `authInfoProcess`, 1 organisation read: up to 11 | Q27 |
+| A write, then its deadlines | 1 (the reply has `16350000040`/`41`) | 2 (the write, then `verificationProcess`); the claims are not available | Q21 |
+| UPDATE or CHHOLDER of a client that holds the state | 1 | 1 (INFO, UPDATE or CHHOLDER, AuthInfo commands, INFO: 3 to 5) | read-before-write is needed for PATCH (§4.1); the read-back is the RPP response |
+| CREATE with an AuthInfo1 | 2 (CREATE, CREATE-AUTHINFO1) | 1 (3: CREATE, CREATE-AUTHINFO1, INFO) | fewer client calls |
+| QUEUE-DELETE with the remaining count | 1, no count | 1 (2 with #172, no quota) | |
+| Holder data of a foreign domain with its AuthInfo | 1 | not available | Q24 |
+
+### 8.3 Open questions
+
+Each needs the maintainer's decision. The proposals are not implemented. The drafts of the spec issues for Q21, Q24, Q25 and
+Q27 are in the scratchpad of this analysis, for [spec-issues-new.md](../../.spec/spec-issues-new.md).
+
+| # | Question | Alternatives | Proposal |
+|---|---|---|---|
+| Q21 | Notices of a successful write: the predelegation messages, `46000108827`, `16330088732`, `13350000001`, and the claims of `16350000040`/`41`. RPP core has `RPP-Code` and the object, and Problem Details only for errors. | (a) A spec issue for core: a place for notices in a success response. (b) A generic extension that adds notices to the responses of writes, with the Registry Notice Object of `messages`. (c) Log them, as now, and leave the claims to the `domainStatusMessage`. | (a) and (b): the spec issue, and the extension as the interim, since the notice object exists already. |
+| Q22 | AuthInfo2: its expiry for the sponsor (`authInfo2`), and whether one exists for any client (`authInfo` `true`). | (a) A Read of the `authInfoIssueProcess` at `latest` with an `expiryDate`, sponsor only (a wire change of `authinfo`, today 501). (b) A member of the `authInfoProcess` Read. (c) Leave it out. | (a) for the sponsor; leave `authInfo` `true` out. |
+| Q23 | DISPUTE: `domain:disputeData` and `contact:disputeReference`. It blocks CHHOLDER and CHPROV with a holder change, freezes the holder's data, and sends the domain to the dispute holder on DELETE. | (a) A new domain status value (an IANA registration, a spec issue). (b) Read-only members of `de.denic.rpp.rri`: `dispute` on the domain, `disputeReference` on the contact. (c) A generic extension. (d) Leave it out (Q5). | (b): DENIC semantics, read-only, small. |
+| Q24 | The holder data of a foreign domain: without handles with an AuthInfo, ORG holders and templates without one. An aggregation needs the identifier (json §4.5.2). | (a) A spec issue: an embedded contact without an identifier. (b) A read-only Card of each holder in `holderVerification` (#264). (c) Leave it out. Either way the domain read must pass `RPP-Authorization` (#22). | (a), and (b) as the interim if a client needs it before the drafts settle. |
+| Q25 | Further `Organisation` entries of a contact: the Card profile has `org` only, and further keys for `emails` and `phones` only (jscontact-profile §4.1.10). | (a) A spec issue for `org-1`, …. (b) Join them into one (lossy). (c) Show the first, and carry the others over on an update that does not change `organizations`, as the verification blocks are. (d) Refuse an update of such a contact (501). | (a), with (c) meanwhile, so that no update deletes data. |
+| Q26 | `registrationDate` `before 2011-05-31T00:00:00+02:00`. `crDate` is a timestamp. | (a) Leave `crDate` out, as now. (b) The bound as `crDate`, which is wrong. (c) A text member of the extension. | (a), stated in [rri-profile.md](rri-profile.md). |
+| Q27 | The full state of an own domain takes up to 11 requests (§8.2). | (a) Accept it. (b) `includeElements=processes` on the domain read embeds the `verificationProcess` and `authInfoProcess` (json §4.8), from one recursive INFO. (c) Embed the contact data in the `registrant` and `contacts` aggregations (json §4.5.2 allows more members), which `includeElements` cannot ask for today (data-objects §2.7.3), so a spec issue. | (b) now; (c) as a spec issue. |
