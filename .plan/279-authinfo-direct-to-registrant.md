@@ -1,0 +1,40 @@
+# #279 authInfoDirectToRegistrantProcess and its Read
+
+Spec: commit ac85c93 (normative). Versions unchanged: authinfo 0.1.0, rri 0.4.0, presets 1.0.
+
+## Decisions (maintainer / orchestrator)
+1. Rename authInfoIssueProcess -> authInfoDirectToRegistrantProcess (path authInfoDirectToRegistrantProcesses, defs
+   ext.authinfo.authInfoDirectToRegistrantProcess.*), in code, tests, integration cases test8-*, test9-*.
+2. Rename authInfoIssueMessage -> authInfoDirectToRegistrantMessage incl. the `type` filter value.
+3. New Read at `latest`: expiryDate (last valid day) from RRI domain INFO authInfo2. Only the sponsor (403 02201 checked
+   before 404); 404 02303 without AuthInfo2; plain domain INFO as the authInfoProcess Read (no #278); easy to share
+   later; a backend without it answers 501 (profile operations).
+4. Versions unchanged.
+5. docs/agents/architecture.project.md code names updated.
+6. Failures in test_debug_log.py in the parallel run: check on main; if pre-existing, report for an issue, not fixed here.
+
+## Approach
+Renames (git mv + sed): auth_info_issue* -> auth_info_direct_to_registrant* (modules, classes
+AuthInfoDirectToRegistrantGateway, RriAuthInfoDirectToRegistrantGateway, RPPAuthInfoDirectToRegistrantProcess, handler
+domainNameAuthInfoDirectToRegistrantProcesses_create/_read, gateways field auth_info_direct_to_registrants, enum
+AuthInfoMessageKind.ISSUED -> DIRECT_TO_REGISTRANT, rri commands dir auth_info_direct_to_registrant/).
+New: gateway `info(name)` -> AuthInfoProcess (sponsor_id, exists, expiry_date) from InfoData.auth_info2, reusing
+`last_valid_day` (info.py of auth_info_process); flow `read_auth_info_direct_to_registrant` (403 before 404, like
+read_auth_info_process); handler `_read`; mapping `model_to_rpp(process)` with expiryDate; profile layer ops
+["create","read"]; schema read def already has expiryDate. Tests: update names, add unit tests (wire, flow, 403/404/501,
+presets) and integration cases (read after create, 404, other RegAcc 403).
+
+## Structural changes
+No new modules; renames only, plus one new RRI command module (commands/auth_info_direct_to_registrant/info.py).
+Wire: path/@type/message type renames and the new Read, all as ac85c93 specifies. No spec change needed so far.
+
+## Tasks
+- [~] Plan approved
+- [ ] Renames in src, tests, case files, architecture.project.md
+- [ ] Read: command, gateway, flow, handler, mapping, profile
+- [ ] Unit + integration tests
+- [ ] Checks (lint-imports, unit, smoke, MTEST reachability), main-vs-branch flakiness check
+- [ ] Draft PR
+
+## Open questions
+- Message-kind enum member name DIRECT_TO_REGISTRANT (recommended).
