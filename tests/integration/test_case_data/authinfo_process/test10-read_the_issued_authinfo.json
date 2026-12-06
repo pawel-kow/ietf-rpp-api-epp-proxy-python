@@ -1,0 +1,166 @@
+{
+  "when": {
+    "profile.domainName.processes.authInfoDirectToRegistrantProcess.operations": {
+      "contains": "read"
+    }
+  },
+  "test_id": "test10-read_the_issued_authinfo",
+  "description": "Only the sponsor reads the issued authorisation information: it has none (404 02303), another registrar is refused (403 02201, before the 404), and after the issue the sponsor reads its expiry date.",
+  "setup": [
+    {
+      "comment": "Creates contact AI10; expects 201 01000. The registrant of the domain below.",
+      "include": "create_contact",
+      "with": {
+        "id": "{handle:a:AI10}"
+      }
+    },
+    {
+      "comment": "Creates domain ai10 with registrant AI10, dns records a and no authInfo; expects 201 01000. The domain the steps below work on.",
+      "include": "create_domain",
+      "with": {
+        "name": "ai10-{random_name}.{tld}",
+        "registrant": {
+          "@type": "contact",
+          "id": "{handle:a:AI10}"
+        },
+        "authInfo": {
+          "select": [
+            {
+              "omit": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "comment": "Reads authInfoDirectToRegistrantProcess of domain ai10 before an issue; expects 404 02303. The domain has no AuthInfo2.",
+      "request": {
+        "method": "GET",
+        "url": "/domainNames/ai10-{random_name}.{tld}/processes/authInfoDirectToRegistrantProcesses/latest",
+        "headers": {
+          "Authorization": "{auth:a}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}"
+        }
+      },
+      "response": {
+        "status": 404,
+        "content_type": "application/problem+json",
+        "body": {
+          "type": "urn:ietf:params:rpp:error"
+        },
+        "headers": {
+          "RPP-Code": "02303"
+        }
+      }
+    },
+    {
+      "comment": "Reads authInfoDirectToRegistrantProcess of domain ai10 as registrar b before an issue; expects 403 02201, which is checked before the 404.",
+      "request": {
+        "method": "GET",
+        "url": "/domainNames/ai10-{random_name}.{tld}/processes/authInfoDirectToRegistrantProcesses/latest",
+        "headers": {
+          "Authorization": "{auth:b}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}"
+        }
+      },
+      "response": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "body": {
+          "type": "urn:ietf:params:rpp:error"
+        },
+        "headers": {
+          "RPP-Code": "02201"
+        }
+      }
+    },
+    {
+      "comment": "Creates authInfoDirectToRegistrantProcess of domain ai10 as registrar a, the sponsor; expects 200 01000. Gives the Reads below an AuthInfo2.",
+      "request": {
+        "method": "POST",
+        "url": "/domainNames/ai10-{random_name}.{tld}/processes/authInfoDirectToRegistrantProcesses",
+        "headers": {
+          "Authorization": "{auth:a}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}",
+          "Content-Type": "{rpp:content-type}"
+        },
+        "body_json": {
+          "@type": "authInfoDirectToRegistrantProcess"
+        }
+      },
+      "response": {
+        "status": 200,
+        "content_type": "application/rpp+json",
+        "body": {
+          "@type": "authInfoDirectToRegistrantProcess"
+        },
+        "headers": {
+          "RPP-Code": "01000"
+        }
+      }
+    },
+    {
+      "comment": "Reads authInfoDirectToRegistrantProcess of domain ai10 as registrar b; expects 403 02201. Only the sponsor reads it.",
+      "request": {
+        "method": "GET",
+        "url": "/domainNames/ai10-{random_name}.{tld}/processes/authInfoDirectToRegistrantProcesses/latest",
+        "headers": {
+          "Authorization": "{auth:b}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}"
+        }
+      },
+      "response": {
+        "status": 403,
+        "content_type": "application/problem+json",
+        "body": {
+          "type": "urn:ietf:params:rpp:error"
+        },
+        "headers": {
+          "RPP-Code": "02201"
+        }
+      }
+    },
+    {
+      "comment": "Reads authInfoDirectToRegistrantProcess of domain ai10 as the sponsor; expects 200 with the expiry date. Reads back to prove the change above.",
+      "request": {
+        "method": "GET",
+        "url": "/domainNames/ai10-{random_name}.{tld}/processes/authInfoDirectToRegistrantProcesses/latest",
+        "headers": {
+          "Authorization": "{auth:a}",
+          "Accept": "{rpp:accept}",
+          "RPP-Preset": "{rpp:preset}",
+          "RPP-Cltrid": "{unique_cltrid}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "content_type": "application/rpp+json",
+        "body": {
+          "@type": "authInfoDirectToRegistrantProcess"
+        },
+        "headers": {
+          "RPP-Code": "01000"
+        }
+      }
+    }
+  ],
+  "teardown": [
+    {
+      "comment": "Deletes domain ai10; expects 200. MTEST keeps what a case creates, so the case deletes it.",
+      "include": "delete_domain",
+      "with": {
+        "name": "ai10-{random_name}.{tld}"
+      }
+    }
+  ]
+}

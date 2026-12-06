@@ -1,6 +1,6 @@
 """The Process Objects of authorisation information over the wire of the app composed for RRI
 (docs/extensions/authinfo-extension.md): `authInfoProcess` (AuthInfo1, CREATE-AUTHINFO1, INFO, DELETE-AUTHINFO1) and
-`authInfoDirectToRegistrantProcess` (AuthInfo2, CREATE-AUTHINFO2)."""
+`authInfoDirectToRegistrantProcess` (AuthInfo2, CREATE-AUTHINFO2 and INFO)."""
 import hashlib
 import re
 
@@ -222,9 +222,42 @@ def test_issue_of_a_domain_that_does_not_exist_is_not_found():
     assert response.status_code == 404 and response.headers["RPP-Code"] == "02303"
 
 
+STATED2 = STATED
+
+WITH_AUTHINFO2 = DOMAIN_INFO.replace("<domain:authInfo1>2026-11-14T00:00:00+01:00</domain:authInfo1>",
+                                     "<domain:authInfo2>2026-11-14T00:00:00+01:00</domain:authInfo2>")
+
+
+def test_issue_read_answers_the_date_of_authinfo2():
+    client, clients = setup(WITH_AUTHINFO2)
+
+    response = client.get(f"{ISSUE}/latest", headers=HEADERS)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"@type": "authInfoDirectToRegistrantProcess", "expiryDate": STATED2}
+    assert "<domain:info" in clients[0].sent[0]
+
+
+def test_issue_read_of_a_domain_without_authinfo2_is_not_found():
+    client, _ = setup(WITHOUT)
+
+    response = client.get(f"{ISSUE}/latest", headers=HEADERS)
+
+    assert response.status_code == 404 and response.headers["RPP-Code"] == "02303"
+
+
+def test_issue_read_of_a_domain_of_another_client_is_forbidden_before_not_found():
+    for info in (FOREIGN, WITH_AUTHINFO2.replace("DENIC-1000022</domain:regAccId>", "DENIC-1000099</domain:regAccId>")):
+        client, _ = setup(info)
+
+        response = client.get(f"{ISSUE}/latest", headers=HEADERS)
+
+        assert response.status_code == 403 and response.headers["RPP-Code"] == "02201"
+        assert STATED2 not in response.text
+
+
 @pytest.mark.parametrize("method, url, body", [
     ("GET", ISSUE, None),
-    ("GET", f"{ISSUE}/latest", None),
     ("DELETE", f"{ISSUE}/latest", None),
     ("GET", URL, None),
     ("GET", f"{URL}/p1", None),
@@ -244,6 +277,7 @@ def test_the_operations_the_extension_does_not_define_are_not_implemented(method
     ("GET", LATEST, None),
     ("DELETE", LATEST, None),
     ("POST", ISSUE, {"@type": "authInfoDirectToRegistrantProcess"}),
+    ("GET", f"{ISSUE}/latest", None),
 ])
 def test_a_preset_without_the_extension_refuses_the_process_paths(method, url, body):
     client = rri_client()

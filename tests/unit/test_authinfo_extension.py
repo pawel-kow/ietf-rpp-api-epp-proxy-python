@@ -73,7 +73,7 @@ def test_a_preset_without_the_extension_gets_a_service_notice_and_with_it_the_me
 
 def test_the_leaves_of_the_profile_are_those_of_both_extensions():
     assert RRI_PROFILE.domainName.processes.authInfoProcess.operations == ("create", "read", "delete")
-    assert RRI_PROFILE.domainName.processes.authInfoDirectToRegistrantProcess.operations == ("create",)
+    assert RRI_PROFILE.domainName.processes.authInfoDirectToRegistrantProcess.operations == ("create", "read")
     assert RRI_PROFILE.domainName.processes.verificationProcess.operations == ("read",)
     assert RRI_PROFILE.domainName.processes.releaseProcess.operations == ("create",)
     assert RRI_PROFILE.domainName.abuse.max_count == 1

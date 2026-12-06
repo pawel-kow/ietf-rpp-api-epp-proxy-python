@@ -87,29 +87,6 @@
           "RPP-Code": "02302"
         }
       }
-    },
-    {
-      "comment": "Reads authInfoDirectToRegistrantProcess of domain ai8; expects 501 02101. The Read operation is not supported.",
-      "request": {
-        "method": "GET",
-        "url": "/domainNames/ai8-{random_name}.{tld}/processes/authInfoDirectToRegistrantProcesses/latest",
-        "headers": {
-          "Authorization": "{auth:a}",
-          "Accept": "{rpp:accept}",
-          "RPP-Preset": "{rpp:preset}",
-          "RPP-Cltrid": "{unique_cltrid}"
-        }
-      },
-      "response": {
-        "status": 501,
-        "content_type": "application/problem+json",
-        "body": {
-          "type": "urn:ietf:params:rpp:error"
-        },
-        "headers": {
-          "RPP-Code": "02101"
-        }
-      }
     }
   ],
   "teardown": [

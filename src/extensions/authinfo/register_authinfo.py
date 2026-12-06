@@ -34,7 +34,7 @@ def register(registry: ExtensionRegistry) -> None:
         profile_layer={
             "extensions": [EXTENSION_ID],
             "domainName": {"processes": {"authInfoProcess": {"operations": ["create", "read", "delete"]},
-                                         "authInfoDirectToRegistrantProcess": {"operations": ["create"]}}},
+                                         "authInfoDirectToRegistrantProcess": {"operations": ["create", "read"]}}},
         },
         profile_leaves={AUTH_INFO_PROCESS: tuple, AUTH_INFO_DIRECT_TO_REGISTRANT_PROCESS: tuple},
     ))
