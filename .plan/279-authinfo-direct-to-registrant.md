@@ -29,12 +29,20 @@ No new modules; renames only, plus one new RRI command module (commands/auth_inf
 Wire: path/@type/message type renames and the new Read, all as ac85c93 specifies. No spec change needed so far.
 
 ## Tasks
-- [~] Plan approved
-- [ ] Renames in src, tests, case files, architecture.project.md
-- [ ] Read: command, gateway, flow, handler, mapping, profile
-- [ ] Unit + integration tests
-- [ ] Checks (lint-imports, unit, smoke, MTEST reachability), main-vs-branch flakiness check
+- [x] Plan approved
+- [x] Renames in src, tests, case files, architecture.project.md (ee5c7ea)
+- [x] Read: command, gateway, flow, handler, mapping, profile; last_valid_day moved to
+      registry_adapter/rri/extensions/authinfo/expiry.py (737bb12)
+- [x] Unit tests (wire: read 200/404/403-before-404, 501 by preset) and integration cases test8 (501 step removed), test10 (new)
+- [~] Checks on the final commit: lint-imports, unit, smoke, MTEST (login refused 83000000010/13000000011: not reachable)
 - [ ] Draft PR
+
+## Notes
+- MTEST reachability check failed: RRI login refused. MTEST run pending, hand over to the maintainer; the smoke run uses
+  epp-docker,epp-docker-checked.
+- The worktree .claude/worktrees/fix-main and branch fix-main-debug-log-wire belong to another session: untouched, never
+  committed (explicit paths with git add). test_debug_log failures are investigated there; I only report whether they
+  occur in my runs.
 
 ## Open questions
 - Message-kind enum member name DIRECT_TO_REGISTRANT (recommended).
