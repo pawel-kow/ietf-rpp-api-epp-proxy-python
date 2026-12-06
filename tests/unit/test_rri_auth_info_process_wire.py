@@ -1,6 +1,6 @@
 """The Process Objects of authorisation information over the wire of the app composed for RRI
 (docs/extensions/authinfo-extension.md): `authInfoProcess` (AuthInfo1, CREATE-AUTHINFO1, INFO, DELETE-AUTHINFO1) and
-`authInfoIssueProcess` (AuthInfo2, CREATE-AUTHINFO2)."""
+`authInfoDirectToRegistrantProcess` (AuthInfo2, CREATE-AUTHINFO2)."""
 import hashlib
 import re
 
@@ -16,7 +16,7 @@ URL = f"/domainNames/{NAME}/processes/authInfoProcesses"
 
 LATEST = f"{URL}/latest"
 
-ISSUE = f"/domainNames/{NAME}/processes/authInfoIssueProcesses"
+ISSUE = f"/domainNames/{NAME}/processes/authInfoDirectToRegistrantProcesses"
 
 SECRET = "Abc23456"
 
@@ -198,18 +198,18 @@ def test_delete_of_a_domain_of_another_client_is_forbidden():
 def test_issue_sends_create_authinfo2_and_returns_nothing_of_it():
     client, clients = setup(reply())
 
-    response = client.post(ISSUE, json={"@type": "authInfoIssueProcess"}, headers=BODY_HEADERS)
+    response = client.post(ISSUE, json={"@type": "authInfoDirectToRegistrantProcess"}, headers=BODY_HEADERS)
 
     assert response.status_code == 200, response.text
     assert "Location" not in response.headers
-    assert response.json() == {"@type": "authInfoIssueProcess"}
+    assert response.json() == {"@type": "authInfoDirectToRegistrantProcess"}
     assert re.search(r"<domain:createAuthInfo2[ >]", clients[0].sent[0])
 
 
 def test_issue_with_an_existing_authinfo2_is_a_conflict():
     client, _ = setup(error("63393068704", "AuthInfo2 already exists"))
 
-    response = client.post(ISSUE, json={"@type": "authInfoIssueProcess"}, headers=BODY_HEADERS)
+    response = client.post(ISSUE, json={"@type": "authInfoDirectToRegistrantProcess"}, headers=BODY_HEADERS)
 
     assert response.status_code == 409 and response.headers["RPP-Code"] == "02302"
 
@@ -217,7 +217,7 @@ def test_issue_with_an_existing_authinfo2_is_a_conflict():
 def test_issue_of_a_domain_that_does_not_exist_is_not_found():
     client, _ = setup(error("63300062009", "domain does not exist"))
 
-    response = client.post(ISSUE, json={"@type": "authInfoIssueProcess"}, headers=BODY_HEADERS)
+    response = client.post(ISSUE, json={"@type": "authInfoDirectToRegistrantProcess"}, headers=BODY_HEADERS)
 
     assert response.status_code == 404 and response.headers["RPP-Code"] == "02303"
 
@@ -243,7 +243,7 @@ def test_the_operations_the_extension_does_not_define_are_not_implemented(method
     ("POST", URL, CREATE),
     ("GET", LATEST, None),
     ("DELETE", LATEST, None),
-    ("POST", ISSUE, {"@type": "authInfoIssueProcess"}),
+    ("POST", ISSUE, {"@type": "authInfoDirectToRegistrantProcess"}),
 ])
 def test_a_preset_without_the_extension_refuses_the_process_paths(method, url, body):
     client = rri_client()

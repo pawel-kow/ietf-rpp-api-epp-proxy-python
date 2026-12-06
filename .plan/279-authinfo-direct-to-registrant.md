@@ -38,3 +38,11 @@ Wire: path/@type/message type renames and the new Read, all as ac85c93 specifies
 
 ## Open questions
 - Message-kind enum member name DIRECT_TO_REGISTRANT (recommended).
+
+## Approved (orchestrator)
+- Enum member DIRECT_TO_REGISTRANT. Reuse AuthInfoProcess for info(). Gateway field auth_info_direct_to_registrants.
+- If importing last_valid_day across command modules is awkward, move it to a shared module of the RRI authinfo
+  extension; lint-imports must pass.
+- 403 integration case on another RegAcc, following delegation_check/test4-another_registrar_is_refused.json.
+- The 7 unit failures came from ac85c93; check only the 4 test_debug_log.py failures on main.
+- PR description states the wire contract change (path, @type, message type value, new Read).

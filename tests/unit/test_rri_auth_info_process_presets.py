@@ -13,7 +13,7 @@ from tests.unit.test_presets_wire import BASE, RRI, rri_client
 from tests.unit.test_preset_header_wire import named
 from tests.unit.test_openapi_preset_documents import preset_document
 
-PROCESSES = ("authInfoProcesses", "authInfoIssueProcesses", "verificationProcesses", "releaseProcesses")
+PROCESSES = ("authInfoProcesses", "authInfoDirectToRegistrantProcesses", "verificationProcesses", "releaseProcesses")
 
 
 def named_preset(preset):
@@ -36,7 +36,7 @@ def test_the_base_documents_leave_the_process_paths_out_and_the_rri_document_kee
     assert process_paths(base) == []
     assert "/domainNames/{name}/processes/renewProcesses" in base["paths"]
     assert {"/domainNames/{name}/processes/authInfoProcesses", "/domainNames/{name}/processes/authInfoProcesses/latest",
-            "/domainNames/{name}/processes/authInfoIssueProcesses"} <= set(process_paths(rri))
+            "/domainNames/{name}/processes/authInfoDirectToRegistrantProcesses"} <= set(process_paths(rri))
 
 
 @pytest.mark.parametrize("preset, status", [(BASE, 404), (RRI, 404)])
@@ -50,7 +50,7 @@ def test_a_process_of_another_object_than_the_extension_adds_it_to_is_left_to_ro
 @pytest.mark.parametrize("method, path", [
     ("GET", "/domainNames/x.de/processes/authInfoProcesses/latest"),
     ("DELETE", "/domainNames/x.de/processes/authInfoProcesses/latest"),
-    ("POST", "/domainNames/x.de/processes/authInfoIssueProcesses"),
+    ("POST", "/domainNames/x.de/processes/authInfoDirectToRegistrantProcesses"),
     ("GET", "/domainNames/x.de/processes/verificationProcesses/latest"),
     ("POST", "/domainNames/x.de/processes/releaseProcesses"),
 ])

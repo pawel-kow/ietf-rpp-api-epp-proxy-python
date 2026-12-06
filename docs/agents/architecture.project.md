@@ -534,10 +534,10 @@ approve and reject), with the operations the extension serves and the others ans
 `PresetMiddleware` reads the collection and the segment after `/processes/` (`extension_paths.process_segment`, `process_owners`, keyed `("domainNames", "authInfoProcesses")`, so the same segment under `/contacts` is left to routing) and refuses a request under a preset without the
 extension as it refuses an object of the extension (400 `02001`), and `outside_the_preset` leaves those operations out of the preset's document; the
 `processes` of the base are unaffected. The authinfo extension serves `authInfoProcess` (create, read and delete of an AuthInfo1) and `authInfoDirectToRegistrantProcess` (create
-of an AuthInfo2, and read of its expiry date) with `AuthInfoGateways.auth_info_processes` and `auth_info_issues`: `extensions/authinfo/core/flows/auth_info_process_flows.py` creates and reads
+of an AuthInfo2, and read of its expiry date) with `AuthInfoGateways.auth_info_processes` and `auth_info_direct_to_registrants`: `extensions/authinfo/core/flows/auth_info_process_flows.py` creates and reads
 back the expiry date (a read-back that fails does not fail the create: the answer states the date asked for, if any, and the failure is logged by its code),
 and checks the sponsor of a read, because INFO of a foreign domain succeeds; the RRI part (`registry_adapter/rri/extensions/authinfo/commands/auth_info_process/`,
-`auth_info_issue/`) sends CREATE-AUTHINFO1 with `expire` (`YYYYMMDD`), reads the last valid day from `domain:authInfo1` (the instant of expiry less a microsecond, in its offset, `24:00:00` taken as the next midnight; a value it cannot read is an AuthInfo1 without a date, logged by the field name),
+`auth_info_direct_to_registrant/`) sends CREATE-AUTHINFO1 with `expire` (`YYYYMMDD`), reads the last valid day from `domain:authInfo1` (the instant of expiry less a microsecond, in its offset, `24:00:00` taken as the next midnight; a value it cannot read is an AuthInfo1 without a date, logged by the field name),
 and maps the refusals of `expire` (`63391068618`, `63391068603`) to 400 `02004`. The log redacts the hash of the
 shared CREATE-AUTHINFO1 (domain create, PUT, PATCH and the process) and the AuthInfo of CHPROV. The extension's profile leaves `domainName.processes.authInfoProcess.operations` and
 `domainName.processes.authInfoDirectToRegistrantProcess.operations` are read by the test selectors only.

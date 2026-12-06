@@ -10,12 +10,12 @@ from rpp.mapping.message.message_mappers import MESSAGE_MAPPERS
 SCHEMAS = Path(__file__).parent / "rpp" / "schema"
 
 # The Process Objects it adds to a domain name (docs/extensions/authinfo-extension.md).
-PROCESSES = {"domainName": ("authInfoProcess", "authInfoIssueProcess")}
+PROCESSES = {"domainName": ("authInfoProcess", "authInfoDirectToRegistrantProcess")}
 
 # The operations of each, the leaves the test selectors read.
 AUTH_INFO_PROCESS = "domainName.processes.authInfoProcess.operations"
 
-AUTH_INFO_ISSUE_PROCESS = "domainName.processes.authInfoIssueProcess.operations"
+AUTH_INFO_DIRECT_TO_REGISTRANT_PROCESS = "domainName.processes.authInfoDirectToRegistrantProcess.operations"
 
 
 def register(registry: ExtensionRegistry) -> None:
@@ -34,7 +34,7 @@ def register(registry: ExtensionRegistry) -> None:
         profile_layer={
             "extensions": [EXTENSION_ID],
             "domainName": {"processes": {"authInfoProcess": {"operations": ["create", "read", "delete"]},
-                                         "authInfoIssueProcess": {"operations": ["create"]}}},
+                                         "authInfoDirectToRegistrantProcess": {"operations": ["create"]}}},
         },
-        profile_leaves={AUTH_INFO_PROCESS: tuple, AUTH_INFO_ISSUE_PROCESS: tuple},
+        profile_leaves={AUTH_INFO_PROCESS: tuple, AUTH_INFO_DIRECT_TO_REGISTRANT_PROCESS: tuple},
     ))

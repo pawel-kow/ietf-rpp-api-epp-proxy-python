@@ -16,9 +16,9 @@ def _expired(message: Message):
         kind=AuthInfoMessageKind.EXPIRED, object=domain_reference(element.domain), expiry_date=utc_time(element.authinfoexpire)))
 
 
-def _issued(message: Message):
+def _direct_to_registrant(message: Message):
     return ExtensionEvent(extension_id=EXTENSION_ID, event=AuthInfoMessageEvent(
-        kind=AuthInfoMessageKind.ISSUED, object=domain_reference(message.auth_info2_notify.domain)))
+        kind=AuthInfoMessageKind.DIRECT_TO_REGISTRANT, object=domain_reference(message.auth_info2_notify.domain)))
 
 
 def _withdrawn(message: Message):
@@ -29,6 +29,6 @@ def _withdrawn(message: Message):
 
 MESSAGE_TYPES = (
     RriMessageType(msg_type=MsgTypeType.AUTH_INFO_EXPIRE, identifier=AuthInfoMessageKind.EXPIRED.value, translate=_expired),
-    RriMessageType(msg_type=MsgTypeType.AUTH_INFO2_NOTIFY, identifier=AuthInfoMessageKind.ISSUED.value, translate=_issued),
+    RriMessageType(msg_type=MsgTypeType.AUTH_INFO2_NOTIFY, identifier=AuthInfoMessageKind.DIRECT_TO_REGISTRANT.value, translate=_direct_to_registrant),
     RriMessageType(msg_type=MsgTypeType.AUTH_INFO2_DELETE, identifier=AuthInfoMessageKind.WITHDRAWN.value, translate=_withdrawn),
 )
