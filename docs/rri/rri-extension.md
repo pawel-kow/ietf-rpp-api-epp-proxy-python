@@ -1398,6 +1398,7 @@ The variable `{Ulabel}` expands to the U-label of the domain name. The encoding 
 * move the verification information and holder verification objects, the data element verifications of the contact data object, the verification process object and its data element of the processes object, and the domain status and contact verification message types to the extension io.github.pawel-kow.rpp.verification, whose values and number of verifications the profile de.denic.rpp.profile.rri constrains #264
 * deliberate wire change: under the preset rri a claim, evidence, method or trust framework outside the lists of the registry, or more than five verifications, reach the registry and are refused with 400 02005, and under rri-strict the profile refuses them with 422 02308, both instead of 400 at the schema #264
 * move the domain expiry warning and domain expiry message types to the extension io.github.pawel-kow.rpp.delegation-check, which also defines the delegation check process of a domain name, so that this extension defines no message type and no longer refers to the extension io.github.pawel-kow.rpp.messages #265
+* map the read of the authorisation information direct-to-registrant process object of io.github.pawel-kow.rpp.authinfo to domain INFO authInfo2, and refuse the read of either authorisation information process object of a domain of another RegAcc with 403 02201 #279
 * deliberate wire change: under a preset without this extension, a domain name read shows no request contacts as entries of contacts labelled generalRequest or abuse, and a full update keeps the request contacts instead of removing them #286
 
 {toc="exclude"}
@@ -1450,7 +1451,8 @@ This appendix describes how a server that implements the extension maps it to RR
 | `authInfoProcess` create                | domain CREATE-AUTHINFO1                               |
 | `authInfoProcess` read                  | domain INFO, `domain:authInfo1`                       |
 | `authInfoProcess` delete                | domain DELETE-AUTHINFO1                               |
-| `authInfoIssueProcess` create           | domain CREATE-AUTHINFO2                               |
+| `authInfoDirectToRegistrantProcess` create | domain CREATE-AUTHINFO2                         |
+| `authInfoDirectToRegistrantProcess` read   | domain INFO, `domain:authInfo2`                 |
 | `contact.verifications`                 | `verification:verificationInformation` (0 to 5) of contact CREATE, UPDATE, INFO |
 | `verificationProcess` read              | domain INFO `recursive="true"`                        |
 | `releaseProcess` create                 | domain TRANSIT                                        |
@@ -1468,7 +1470,8 @@ The implementation serves the Process Objects of the extension `io.github.pawel-
 * The Expiry Date is the `expire` attribute (`YYYYMMDD`), the last day on which the AuthInfo1 is valid. Without it, the registry applies its default lifetime. The registry limits the lifetime, to at most 30 days by its documentation. MTEST accepted only the day after today (`63391068618` for today and for each of the next 2 to 30 days, checked on 2026-11-28 at 07:58 in Europe/Berlin), which is also its default (the AuthInfo1 expires at the end of the next day). The implementation does not check the limit and maps the refusal (`63391068618`, `63391068603`).
 * A Read is a domain INFO: `domain:authInfo1` is the instant at which the AuthInfo1 expires, in the registry's own UTC offset (for `expire` `20261129` MTEST states `2026-11-30T00:00:00+01:00`), so the Expiry Date is the day of the instant less one microsecond: the last day on which it is valid, in the registry's offset (`24:00:00` is the midnight that ends the day). When the implementation cannot read the instant, the Read response has no Expiry Date. A domain without `domain:authInfo1` has no Authorisation Information Process Object. The Create response is a domain INFO after CREATE-AUTHINFO1 in the same way; when that INFO fails, the response has the Expiry Date of the request, or none if the request had none, because the server then does not know the date that applies.
 * The registry deletes an AuthInfo1 at its expiry, on its use in CHPROV, on a holder change, on TRANSIT, and on the deletion of the domain.
-* The authorisation information of an Authorisation Information Issue Process Object is an AuthInfo2. The registry sends it by post to every holder, notifies the sponsoring RegAcc with `authInfo2Notify` (an Authorisation Information Issue Message Object), and allows it for a domain in the status `connect`, `failed`, or `redemptionPeriod`. For a domain in `redemptionPeriod` the registry restarts the redemption period with 30 days. An AuthInfo2 is valid for 30 days, and an AuthInfo1 and an AuthInfo2 can exist together.
+* The authorisation information of an Authorisation Information Direct-to-Registrant Process Object is an AuthInfo2. The registry sends it by post to every holder, notifies the sponsoring RegAcc with `authInfo2Notify` (an Authorisation Information Direct-to-Registrant Message Object), and allows it for a domain in the status `connect`, `failed`, or `redemptionPeriod`. For a domain in `redemptionPeriod` the registry restarts the redemption period with 30 days. An AuthInfo2 is valid for 30 days, and an AuthInfo1 and an AuthInfo2 can exist together.
+* A Read of an Authorisation Information Direct-to-Registrant Process Object is a domain INFO: `domain:authInfo2` is the instant at which the AuthInfo2 expires, from which the implementation derives the Expiry Date as for an AuthInfo1. A domain without `domain:authInfo2` has no Authorisation Information Direct-to-Registrant Process Object. The registry states `domain:authInfo2` for a domain of the RegAcc only, so the implementation answers the Read of a domain of another RegAcc as the Read of an Authorisation Information Process Object.
 
 The implementation serves the Verifications and the Verification Process Object of the extension `io.github.pawel-kow.rpp.verification` [@RPP-VERIFICATION] as follows:
 
@@ -1532,7 +1535,7 @@ The implementation maps the notifications of the registry (QUEUE-READ) to the me
 | `expireWarning`               | `domainExpiryWarningMessage` |
 | `expire`                      | `domainExpiryMessage`        |
 | `authInfoExpire`              | `authInfoExpiryMessage`      |
-| `authInfo2Notify`             | `authInfoIssueMessage`       |
+| `authInfo2Notify`             | `authInfoDirectToRegistrantMessage`       |
 | `chprovAuthInfo`              | `transferOutcomeMessage`     |
 | `domainDelete`                | `domainDeletionMessage`      |
 | `authInfo2Delete`             | `authInfoWithdrawalMessage`  |
@@ -1546,7 +1549,7 @@ The implementation maps the notifications of the registry (QUEUE-READ) to the me
 | `contactVerificationRequired` | `contactVerificationMessage` |
 Table: Message Types of RRI
 
-The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], `authInfoExpiryMessage`, `authInfoIssueMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO], `domainReleaseMessage` that of [@RPP-RELEASE], `domainStatusMessage` and `contactVerificationMessage` those of [@RPP-VERIFICATION], and `domainExpiryWarningMessage` and `domainExpiryMessage` those of [@RPP-DELEGATION-CHECK]. A server maps a notification to them when its preset contains these extensions.
+The message types `domainLockMessage` and `domainUnlockMessage` are those of [@RPP-DOMAIN-LOCK], `domainUpdateMessage`, `contactUpdateMessage`, `domainDeletionMessage`, and `contactDeletionMessage` those of [@RPP-REGISTRY-CHANGES], `authInfoExpiryMessage`, `authInfoDirectToRegistrantMessage`, and `authInfoWithdrawalMessage` those of [@RPP-AUTHINFO], `domainReleaseMessage` that of [@RPP-RELEASE], `domainStatusMessage` and `contactVerificationMessage` those of [@RPP-VERIFICATION], and `domainExpiryWarningMessage` and `domainExpiryMessage` those of [@RPP-DELEGATION-CHECK]. A server maps a notification to them when its preset contains these extensions.
 
 The data of a notification maps as follows:
 
@@ -1622,6 +1625,8 @@ The implementation maps the refusals of the registry to RPP result codes as foll
 | AuthInfo1 exists (63391068704) or AuthInfo2 exists (63393068704)     | 409         | 02302           |
 | Expiry Date refused by the registry (63391068618, 63391068603)       | 400         | 02004           |
 | Read of a domain without AuthInfo1, or Delete (63392068709)          | 404         | 02303           |
+| Read of an Authorisation Information Direct-to-Registrant Process Object of a domain without AuthInfo2 | 404 | 02303 |
+| Read of either authorisation information Process Object of a domain of another RegAcc | 403 | 02201 |
 | verification information refused by the registry (63200041860, 63200041861, 63200041862, 63200041864, 63200041865, 63200041866) | 400 | 02005 |
 | conflicting claims (63200041863), or evidence, method, and claims that the registry does not allow together (63200041867) | 422 | 02306 |
 | Read of a Verification Process Object of a domain without a verification deadline | 404 | 02303 |
@@ -1632,7 +1637,7 @@ The implementation maps the refusals of the registry to RPP result codes as foll
 | Read or Create of a Delegation Check Process Object of a domain of another RegAcc | 403 | 02201 |
 | Create of a Delegation Check Process Object of a domain that is not `failed` | 409 | 02304 |
 | predelegation check failed on the UPDATE of a Create of a Delegation Check Process Object: a success with 33300102900 or a predelegation code as a warning, or a refusal with a predelegation code (53300102902, 53300102912, 56300108812, 63300102913) | 422 | 02306 |
-| Update of either authorisation information Process Object, Read or Delete of an Authorisation Information Issue Process Object, Create, Update, or Delete of a Verification Process Object, Read, Update, or Delete of a Release Process Object, or Update or Delete of a Delegation Check Process Object | 501 | 02101 |
+| Update of either authorisation information Process Object, Delete of an Authorisation Information Direct-to-Registrant Process Object, Create, Update, or Delete of a Verification Process Object, Read, Update, or Delete of a Release Process Object, or Update or Delete of a Delegation Check Process Object | 501 | 02101 |
 Table: Refusals of the implementation
 
 The registry does not document how it encodes a U-label in an expanded template.
