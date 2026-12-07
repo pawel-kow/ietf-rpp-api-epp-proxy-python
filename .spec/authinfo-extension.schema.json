@@ -14,7 +14,7 @@
   },
   "rpp:messages": {
     "authInfoExpiryMessage": "#/$defs/ext.authinfo.authInfoExpiryMessage.read",
-    "authInfoIssueMessage": "#/$defs/ext.authinfo.authInfoIssueMessage.read",
+    "authInfoDirectToRegistrantMessage": "#/$defs/ext.authinfo.authInfoDirectToRegistrantMessage.read",
     "authInfoWithdrawalMessage": "#/$defs/ext.authinfo.authInfoWithdrawalMessage.read"
   },
   "$defs": {
@@ -28,10 +28,10 @@
           },
           "readOnly": true
         },
-        "authInfoIssueProcess": {
+        "authInfoDirectToRegistrantProcess": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/ext.authinfo.authInfoIssueProcess.reference"
+            "$ref": "#/$defs/ext.authinfo.authInfoDirectToRegistrantProcess.reference"
           },
           "readOnly": true
         }
@@ -98,41 +98,46 @@
         "processId"
       ]
     },
-    "ext.authinfo.authInfoIssueProcess.create": {
+    "ext.authinfo.authInfoDirectToRegistrantProcess.create": {
       "type": "object",
       "properties": {
         "@type": {
           "type": "string",
-          "const": "authInfoIssueProcess"
+          "const": "authInfoDirectToRegistrantProcess"
         }
       },
       "required": [
         "@type"
       ]
     },
-    "ext.authinfo.authInfoIssueProcess.read": {
+    "ext.authinfo.authInfoDirectToRegistrantProcess.read": {
       "type": "object",
       "properties": {
         "@type": {
           "type": "string",
-          "const": "authInfoIssueProcess",
+          "const": "authInfoDirectToRegistrantProcess",
           "readOnly": true
         },
         "processId": {
           "type": "string",
           "readOnly": true
+        },
+        "expiryDate": {
+          "type": "string",
+          "format": "date",
+          "readOnly": true
         }
       },
       "required": [
         "@type"
       ]
     },
-    "ext.authinfo.authInfoIssueProcess.reference": {
+    "ext.authinfo.authInfoDirectToRegistrantProcess.reference": {
       "type": "object",
       "properties": {
         "@type": {
           "type": "string",
-          "const": "authInfoIssueProcess"
+          "const": "authInfoDirectToRegistrantProcess"
         },
         "processId": {
           "type": "string",
@@ -174,12 +179,12 @@
         "expiryDate"
       ]
     },
-    "ext.authinfo.authInfoIssueMessage.read": {
+    "ext.authinfo.authInfoDirectToRegistrantMessage.read": {
       "type": "object",
       "properties": {
         "@type": {
           "type": "string",
-          "const": "authInfoIssueMessage",
+          "const": "authInfoDirectToRegistrantMessage",
           "readOnly": true
         },
         "objectType": {

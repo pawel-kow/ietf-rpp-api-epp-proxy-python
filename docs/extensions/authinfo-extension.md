@@ -24,7 +24,7 @@ organization = "DENIC"
 
 .# Abstract
 
-This document defines a private extension of the RESTful Provisioning Protocol (RPP) with two Process Objects of the Domain Name Data Object. With the first, the sponsoring client sets the authorisation information of a domain name with an expiry date, reads the expiry date, and removes the authorisation information. With the second, a client asks the server to generate authorisation information for a domain name and to deliver it to the registrants of the domain name. The extension also defines three message types, which notify the sponsoring client that the authorisation information of a domain name expired, that the server issued authorisation information to the registrants, and that the server withdrew issued authorisation information.
+This document defines a private extension of the RESTful Provisioning Protocol (RPP) with two Process Objects of the Domain Name Data Object. With the first, the sponsoring client sets the authorisation information of a domain name with an expiry date, reads the expiry date, and removes the authorisation information. With the second, a client asks the server to generate authorisation information for a domain name and to deliver it directly to the registrants of the domain name, and the sponsoring client reads the expiry date of the authorisation information delivered this way. The extension also defines three message types, which notify the sponsoring client that the authorisation information of a domain name expired, that the server issued authorisation information to the registrants, and that the server withdrew issued authorisation information.
 
 {mainmatter}
 
@@ -36,7 +36,7 @@ The RESTful Provisioning Protocol (RPP) is defined by [@!I-D.ietf-rpp-core], [@!
 
 A server can limit the lifetime of the authorisation information of a domain name and let the sponsoring client choose the expiry date within that limit. The Authorisation Information Object [@!I-D.ietf-rpp-data-objects, section 9.12] consists of a method and a value and has no expiry date, so that a client can neither set nor read one.
 
-A server can also generate authorisation information for a domain name at the request of a client and deliver it to the registrants of the domain name by a channel outside the protocol. A registrant then passes it on to a client of its choice, which uses it, for example, to request a transfer of the domain name without the help of the sponsoring client. The base specifications define no operation that asks the server to issue authorisation information.
+A server can also generate authorisation information for a domain name at the request of a client and deliver it to the registrants of the domain name by a channel outside the protocol. A registrant then passes it on to a client of its choice, which uses it, for example, to request a transfer of the domain name without the help of the sponsoring client. The base specifications define no operation that asks the server to issue authorisation information, and no data element from which the sponsoring client reads until when issued authorisation information is valid.
 
 The server informs the sponsoring client when the authorisation information of a domain name expires, when it issued authorisation information to the registrants, and when it withdrew issued authorisation information. The base specifications define no message type for these events [@!I-D.ietf-rpp-data-objects, section 9.19], and a Service Notice Message Object carries no structured data.
 
@@ -51,13 +51,13 @@ Terms of the RPP data model, such as Data Object, Component Object, Process Obje
 The following term is used in this document:
 
 Issued authorisation information
-: Authorisation information that the server generated for a domain name at the request of a client and delivered to the registrants of the domain name (#auth-info-issue-process).
+: Authorisation information that the server generated for a domain name at the request of a client and delivered to the registrants of the domain name (#auth-info-direct-to-registrant-process).
 
 ## Choice of Extension Points {#choice}
 
 This section is non-normative.
 
-The operations on authorisation information are defined as new Process Objects of the Domain Name Data Object, the Authorisation Information Process Object (#auth-info-process) and the Authorisation Information Issue Process Object (#auth-info-issue-process). An expiry date is not a data element of the Authorisation Information Object, which is immutable and consists of a method and a value. Issuing authorisation information to the registrants is an action on the domain name with no data element of the domain name as its input, for which [@!I-D.ietf-rpp-core, section 16.1.4] asks for a Process Object. The Authorisation Information (`authInfo`) data element of the Domain Name Data Object is not changed.
+The operations on authorisation information are defined as new Process Objects of the Domain Name Data Object, the Authorisation Information Process Object (#auth-info-process) and the Authorisation Information Direct-to-Registrant Process Object (#auth-info-direct-to-registrant-process). An expiry date is not a data element of the Authorisation Information Object, which is immutable and consists of a method and a value. Issuing authorisation information to the registrants is an action on the domain name with no data element of the domain name as its input, for which [@!I-D.ietf-rpp-core, section 16.1.4] asks for a Process Object. The Authorisation Information (`authInfo`) data element of the Domain Name Data Object is not changed.
 
 The events are defined as message types that extend the Base Message Object [@!I-D.ietf-rpp-data-objects, section 9.19.1], as [@!I-D.ietf-rpp-data-objects, section 5] recommends for extensions. Each message is about one domain name, which the Object Type and the Object Identifier of the Base Message Object name. The notices of the registry about the withdrawal of issued authorisation information are Registry Notice Objects of the message components extension, so that a client reads them in the same form as in the message types of other extensions.
 
@@ -75,7 +75,7 @@ This section identifies the extension.
 | RPP version          | [@!I-D.ietf-rpp-core], [@!I-D.ietf-rpp-data-objects], [@!I-D.ietf-rpp-json] |
 | Schema `$id`         | <https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/authinfo-extension.schema.json> |
 | Changed base objects | `domainName`, `processes`, `message` |
-| New objects          | `authInfoProcess`, `authInfoIssueProcess`, `authInfoExpiryMessage`, `authInfoIssueMessage`, `authInfoWithdrawalMessage` |
+| New objects          | `authInfoProcess`, `authInfoDirectToRegistrantProcess`, `authInfoExpiryMessage`, `authInfoDirectToRegistrantMessage`, `authInfoWithdrawalMessage` |
 Table: Extension Overview
 
 A server that offers a preset with this extension MUST offer the message components extension `io.github.pawel-kow.rpp.messages` [@!RPP-MESSAGES] in the same preset, in version 0.1.0 or a later version with the same major version. The Authorisation Information Withdrawal Message Object (#auth-info-withdrawal-message) refers to its Registry Notice Object.
@@ -136,13 +136,13 @@ The following data elements are added to the Processes Object [@!I-D.ietf-rpp-da
   * Direct Access: true
   * Description: The authorisation information processes initiated on the owning domain name.
   * Constraints: (None)
-* Authorisation Information Issue Processes
-  * Identifier: authInfoIssueProcess
+* Authorisation Information Direct-to-Registrant Processes
+  * Identifier: authInfoDirectToRegistrantProcess
   * Cardinality: 0+
   * Mutability: read-only
-  * Data Type: Aggregation[Authorisation Information Issue Process Object]
+  * Data Type: Aggregation[Authorisation Information Direct-to-Registrant Process Object]
   * Direct Access: true
-  * Description: The authorisation information issue processes initiated on the owning domain name.
+  * Description: The authorisation information direct-to-registrant processes initiated on the owning domain name.
   * Constraints: (None)
 
 These data elements appear only in the Processes Object of a Domain Name Data Object.
@@ -160,7 +160,7 @@ This section defines the message types of the extension. A server uses each of t
 | Identifier | Extends | Objects |
 | ---------- | ------- | ------- |
 | `authInfoExpiryMessage` | `baseMessage` | a domain name |
-| `authInfoIssueMessage` | `baseMessage` | a domain name |
+| `authInfoDirectToRegistrantMessage` | `baseMessage` | a domain name |
 | `authInfoWithdrawalMessage` | `baseMessage` | a domain name |
 Table: Message Types of the Extension
 
@@ -183,10 +183,10 @@ Table: Message Types of the Extension
 
 The Object Type (`objectType`) is `domainName`, and the Object Identifier (`objectId`) is the name of the domain name.
 
-### Authorisation Information Issue Message Object {#auth-info-issue-message}
+### Authorisation Information Direct-to-Registrant Message Object {#auth-info-direct-to-registrant-message}
 
-* Name: Authorisation Information Issue Message Object
-* Identifier: authInfoIssueMessage
+* Name: Authorisation Information Direct-to-Registrant Message Object
+* Identifier: authInfoDirectToRegistrantMessage
 * Extends: Base Message Object
 * Description: Notification for the sponsoring client that the server issued authorisation information for a domain name to its registrants, at the request of a client.
 * Data Elements: (None)
@@ -298,18 +298,29 @@ The server MUST respond to a Delete for a domain name without authorisation info
 
 The Update operation is not supported.
 
-## Authorisation Information Issue Process Object {#auth-info-issue-process}
+## Authorisation Information Direct-to-Registrant Process Object {#auth-info-direct-to-registrant-process}
 
-* Name: Authorisation Information Issue Process Object
-* Identifier: authInfoIssueProcess
+* Name: Authorisation Information Direct-to-Registrant Process Object
+* Identifier: authInfoDirectToRegistrantProcess
 * Unique Identifier: processId
 * Extends: Base Process Object
-* Description: Represents a request of a client that the server generate authorisation information for a domain name and deliver it to the registrants of the domain name, by a channel outside the protocol.
-* Data Elements: (None)
+* Description: Represents a request of a client that the server generate authorisation information for a domain name and deliver it directly to the registrants of the domain name, by a channel outside the protocol, and the issued authorisation information that results from it. Creating this object asks the server to issue authorisation information, and reading it returns the expiry date of the issued authorisation information.
 
-### Operations {#auth-info-issue-process-operations}
+### Data Elements {#auth-info-direct-to-registrant-process-data-elements}
 
-#### Create {#auth-info-issue-process-create}
+* Expiry Date
+  * Identifier: expiryDate
+  * Cardinality: 0-1
+  * Mutability: read-only
+  * Data Type: Date
+  * Description: The last day on which the issued authorisation information is valid.
+  * Constraints: (None)
+
+The Expiry Date is a day, and it ends at the end of that day in UTC, unless the server's policy states another time zone.
+
+### Operations {#auth-info-direct-to-registrant-process-operations}
+
+#### Create {#auth-info-direct-to-registrant-process-create}
 
 * Identifier: create
 
@@ -317,33 +328,49 @@ The Create operation asks the server to issue authorisation information for a do
 
 * Input:
   * Reference: Owner Data Object
-  * Object: Authorisation Information Issue Process Object
+  * Object: Authorisation Information Direct-to-Registrant Process Object
 * Output:
-  * Object: Authorisation Information Issue Process Object
+  * Object: Authorisation Information Direct-to-Registrant Process Object
 * Authorisation:
   * Any authenticated client is authorised to perform this operation.
 
-The server generates the authorisation information and delivers it to the registrants. It MUST NOT return the authorisation information to any client. The server informs the sponsoring client with a message whose Data is an Authorisation Information Issue Message Object (#auth-info-issue-message). A client uses the authorisation information that a registrant passes on to it as the Object Authorisation of a transfer request or a read of the domain name [@!I-D.ietf-rpp-core, section 6.1].
+The server generates the authorisation information and delivers it to the registrants. It MUST NOT return the authorisation information to any client. The server informs the sponsoring client with a message whose Data is an Authorisation Information Direct-to-Registrant Message Object (#auth-info-direct-to-registrant-message). A client uses the authorisation information that a registrant passes on to it as the Object Authorisation of a transfer request or a read of the domain name [@!I-D.ietf-rpp-core, section 6.1].
 
 Issued authorisation information is not the Authorisation Information (`authInfo`) of the domain name, and the Authorisation Information Process Object does not affect it. It is valid for a period of the server's policy. The server MUST reject a Create that its policy does not allow, such as a Create for a domain name for which issued authorisation information is valid, or for a domain name in a status in which its policy allows no issue.
 
 When the server cannot deliver issued authorisation information, it deletes it and informs the sponsoring client with a message whose Data is an Authorisation Information Withdrawal Message Object (#auth-info-withdrawal-message).
 
-The Read, Update, and Delete operations are not supported.
+#### Read {#auth-info-direct-to-registrant-process-read}
+
+* Identifier: read
+
+The Read operation returns the expiry date of the issued authorisation information of a domain name.
+
+* Input:
+  * Reference: This Object
+* Output:
+  * Object: Authorisation Information Direct-to-Registrant Process Object
+* Authorisation:
+  * Only the sponsoring client is authorised to perform this operation.
+
+The output contains the Expiry Date when the server knows it. The server MUST respond to a Read for a domain name without valid issued authorisation information as for a Process Object that does not exist.
+
+The Update and Delete operations are not supported.
 
 # Endpoints {#endpoints}
 
-This section lists the endpoints that result from the new Process Objects, derived by the rules of [@!I-D.ietf-rpp-core, section 16.1]. The `plural()` function applied to the Identifiers `authInfoProcess` and `authInfoIssueProcess` gives the path segments `authInfoProcesses` and `authInfoIssueProcesses`. This section is non-normative.
+This section lists the endpoints that result from the new Process Objects, derived by the rules of [@!I-D.ietf-rpp-core, section 16.1]. The `plural()` function applied to the Identifiers `authInfoProcess` and `authInfoDirectToRegistrantProcess` gives the path segments `authInfoProcesses` and `authInfoDirectToRegistrantProcesses`. This section is non-normative.
 
-| Operation                                      | HTTP Method | URL path                                                  |
-| ---------------------------------------------- | ----------- | --------------------------------------------------------- |
-| Authorisation Information: create              | POST        | /domainNames/{id}/processes/authInfoProcesses             |
-| Authorisation Information: read                | GET         | /domainNames/{id}/processes/authInfoProcesses/latest      |
-| Authorisation Information: delete              | DELETE      | /domainNames/{id}/processes/authInfoProcesses/latest      |
-| Authorisation Information Issue: create        | POST        | /domainNames/{id}/processes/authInfoIssueProcesses        |
+| Operation                                              | HTTP Method | URL path                                                               |
+| ------------------------------------------------------ | ----------- | ---------------------------------------------------------------------- |
+| Authorisation Information: create                      | POST        | /domainNames/{id}/processes/authInfoProcesses                          |
+| Authorisation Information: read                        | GET         | /domainNames/{id}/processes/authInfoProcesses/latest                   |
+| Authorisation Information: delete                      | DELETE      | /domainNames/{id}/processes/authInfoProcesses/latest                   |
+| Authorisation Information Direct-to-Registrant: create | POST        | /domainNames/{id}/processes/authInfoDirectToRegistrantProcesses        |
+| Authorisation Information Direct-to-Registrant: read   | GET         | /domainNames/{id}/processes/authInfoDirectToRegistrantProcesses/latest |
 Table: Endpoints of the Process Objects
 
-A server that assigns no Process ID exposes no process resource. It responds to a Create of the Authorisation Information Process Object or the Authorisation Information Issue Process Object with HTTP status code 200 (OK) and without a `Location` header field [@!I-D.ietf-rpp-core, section 16.1.4], and serves the Read and Delete of an Authorisation Information Process Object at `latest` only.
+A server that assigns no Process ID exposes no process resource. It responds to a Create of the Authorisation Information Process Object or the Authorisation Information Direct-to-Registrant Process Object with HTTP status code 200 (OK) and without a `Location` header field [@!I-D.ietf-rpp-core, section 16.1.4], and serves the Read and Delete of an Authorisation Information Process Object and the Read of an Authorisation Information Direct-to-Registrant Process Object at `latest` only.
 
 The message types of the extension add no endpoints: a client retrieves them at the messages endpoint [@!I-D.ietf-rpp-core, section 16.10] and selects them with the `type` query parameter.
 
@@ -370,10 +397,10 @@ RPP-Cltrid: ABC-12348
 RPP-Code: 01000
 ```
 
-Example Authorisation Information Issue create request:
+Example Authorisation Information Direct-to-Registrant create request:
 
 ```http
-POST /domainNames/foo.example/processes/authInfoIssueProcesses HTTP/1.1
+POST /domainNames/foo.example/processes/authInfoDirectToRegistrantProcesses HTTP/1.1
 Host: rpp.example
 Authorization: Bearer <token>
 Accept: application/rpp+json
@@ -385,7 +412,7 @@ Content-Length: 35
 Example request for the oldest message about authorisation information issued to the registrants:
 
 ```http
-GET /messages?type=authInfoIssueMessage&type=authInfoWithdrawalMessage HTTP/1.1
+GET /messages?type=authInfoDirectToRegistrantMessage&type=authInfoWithdrawalMessage HTTP/1.1
 Host: rpp.example
 Authorization: Bearer <token>
 Accept: application/rpp+json
@@ -433,7 +460,7 @@ The schema document maps the Identifier of each message type of the extension to
 {
   "rpp:messages": {
     "authInfoExpiryMessage": "#/$defs/ext.authinfo.authInfoExpiryMessage.read",
-    "authInfoIssueMessage": "#/$defs/ext.authinfo.authInfoIssueMessage.read",
+    "authInfoDirectToRegistrantMessage": "#/$defs/ext.authinfo.authInfoDirectToRegistrantMessage.read",
     "authInfoWithdrawalMessage": "#/$defs/ext.authinfo.authInfoWithdrawalMessage.read"
   }
 }
@@ -455,9 +482,9 @@ Read response schema:
           "items": { "$ref": "#/$defs/ext.authinfo.authInfoProcess.reference" },
           "readOnly": true
         },
-        "authInfoIssueProcess": {
+        "authInfoDirectToRegistrantProcess": {
           "type": "array",
-          "items": { "$ref": "#/$defs/ext.authinfo.authInfoIssueProcess.reference" },
+          "items": { "$ref": "#/$defs/ext.authinfo.authInfoDirectToRegistrantProcess.reference" },
           "readOnly": true
         }
       }
@@ -528,20 +555,20 @@ Read response schema, which is also the response schema of the Create operation:
 }
 ```
 
-## Authorisation Information Issue Process Object {#json-auth-info-issue-process}
+## Authorisation Information Direct-to-Registrant Process Object {#json-auth-info-direct-to-registrant-process}
 
 ### Create
 
 Create request schema:
 
-<!-- definition ext.authinfo.authInfoIssueProcess.create -->
+<!-- definition ext.authinfo.authInfoDirectToRegistrantProcess.create -->
 ```json
 {
   "$defs": {
-    "ext.authinfo.authInfoIssueProcess.create": {
+    "ext.authinfo.authInfoDirectToRegistrantProcess.create": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "authInfoIssueProcess" }
+        "@type": { "type": "string", "const": "authInfoDirectToRegistrantProcess" }
       },
       "required": ["@type"]
     }
@@ -549,17 +576,20 @@ Create request schema:
 }
 ```
 
-Response schema of the Create operation:
+### Read
 
-<!-- definition ext.authinfo.authInfoIssueProcess.read -->
+Read response schema, which is also the response schema of the Create operation:
+
+<!-- definition ext.authinfo.authInfoDirectToRegistrantProcess.read -->
 ```json
 {
   "$defs": {
-    "ext.authinfo.authInfoIssueProcess.read": {
+    "ext.authinfo.authInfoDirectToRegistrantProcess.read": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "authInfoIssueProcess", "readOnly": true },
-        "processId": { "type": "string", "readOnly": true }
+        "@type": { "type": "string", "const": "authInfoDirectToRegistrantProcess", "readOnly": true },
+        "processId": { "type": "string", "readOnly": true },
+        "expiryDate": { "type": "string", "format": "date", "readOnly": true }
       },
       "required": ["@type"]
     }
@@ -569,14 +599,14 @@ Response schema of the Create operation:
 
 ### Reference
 
-<!-- definition ext.authinfo.authInfoIssueProcess.reference -->
+<!-- definition ext.authinfo.authInfoDirectToRegistrantProcess.reference -->
 ```json
 {
   "$defs": {
-    "ext.authinfo.authInfoIssueProcess.reference": {
+    "ext.authinfo.authInfoDirectToRegistrantProcess.reference": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "authInfoIssueProcess" },
+        "@type": { "type": "string", "const": "authInfoDirectToRegistrantProcess" },
         "processId": { "type": "string", "readOnly": true }
       },
       "required": ["@type", "processId"]
@@ -609,16 +639,16 @@ Authorisation Information Expiry Message Object:
 }
 ```
 
-Authorisation Information Issue Message Object:
+Authorisation Information Direct-to-Registrant Message Object:
 
-<!-- definition ext.authinfo.authInfoIssueMessage.read -->
+<!-- definition ext.authinfo.authInfoDirectToRegistrantMessage.read -->
 ```json
 {
   "$defs": {
-    "ext.authinfo.authInfoIssueMessage.read": {
+    "ext.authinfo.authInfoDirectToRegistrantMessage.read": {
       "type": "object",
       "properties": {
-        "@type": { "type": "string", "const": "authInfoIssueMessage", "readOnly": true },
+        "@type": { "type": "string", "const": "authInfoDirectToRegistrantMessage", "readOnly": true },
         "objectType": { "type": "string", "const": "domainName", "readOnly": true },
         "objectId": { "type": "string", "readOnly": true }
       },
@@ -675,23 +705,33 @@ Example authorisation information create or read response:
 }
 ```
 
-## Authorisation Information Issue {#examples-auth-info-issue}
+## Authorisation Information Direct-to-Registrant {#examples-auth-info-direct-to-registrant}
 
-Example authorisation information issue create request:
+Example authorisation information direct-to-registrant create request:
 
-<!-- example valid authInfoIssueProcess.create -->
+<!-- example valid authInfoDirectToRegistrantProcess.create -->
 ```json
 {
-    "@type": "authInfoIssueProcess"
+    "@type": "authInfoDirectToRegistrantProcess"
 }
 ```
 
-Example authorisation information issue create response:
+Example authorisation information direct-to-registrant create response:
 
-<!-- example valid authInfoIssueProcess.read -->
+<!-- example valid authInfoDirectToRegistrantProcess.read -->
 ```json
 {
-    "@type": "authInfoIssueProcess"
+    "@type": "authInfoDirectToRegistrantProcess"
+}
+```
+
+Example authorisation information direct-to-registrant read response:
+
+<!-- example valid authInfoDirectToRegistrantProcess.read -->
+```json
+{
+    "@type": "authInfoDirectToRegistrantProcess",
+    "expiryDate": "2026-12-28"
 }
 ```
 
@@ -715,7 +755,7 @@ Example message read response with an Authorisation Information Expiry Message O
 }
 ```
 
-Example message read response with an Authorisation Information Issue Message Object:
+Example message read response with an Authorisation Information Direct-to-Registrant Message Object:
 
 <!-- example valid message.read -->
 ```json
@@ -725,7 +765,7 @@ Example message read response with an Authorisation Information Issue Message Ob
     "creationDate": "2026-11-28T09:00:00Z",
     "status": "queued",
     "data": {
-        "@type": "authInfoIssueMessage",
+        "@type": "authInfoDirectToRegistrantMessage",
         "objectType": "domainName",
         "objectId": "foo.example"
     }
@@ -816,7 +856,7 @@ Data Elements
 | Element Identifier   | Element Name                              | Card. | Mutability | Data Type                                                   | Description                                                                         |
 | -------------------- | ----------------------------------------- | ----- | ---------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | authInfoProcess      | Authorisation Information Processes       | 0+    | read-only  | Aggregation[Authorisation Information Process Object]       | The authorisation information processes initiated on the owning domain name.       |
-| authInfoIssueProcess | Authorisation Information Issue Processes | 0+    | read-only  | Aggregation[Authorisation Information Issue Process Object] | The authorisation information issue processes initiated on the owning domain name. |
+| authInfoDirectToRegistrantProcess | Authorisation Information Direct-to-Registrant Processes | 0+    | read-only  | Aggregation[Authorisation Information Direct-to-Registrant Process Object] | The authorisation information direct-to-registrant processes initiated on the owning domain name. |
 
 Object: authInfoProcess
 
@@ -839,21 +879,25 @@ Data Elements
 
 Operations: create, read, delete. Input Data Elements: (None). Parameters: (None).
 
-Object: authInfoIssueProcess
+Object: authInfoDirectToRegistrantProcess
 
-Object Name: Authorisation Information Issue Process Object
+Object Name: Authorisation Information Direct-to-Registrant Process Object
 
 Object Type: Process
 
 Extends: baseProcess
 
-Description: Represents a request that the server issue authorisation information for a domain name to its registrants.
+Description: Represents a request that the server issue authorisation information for a domain name directly to its registrants, and the issued authorisation information that results from it.
 
 Reference: [This-ID]
 
-Data Elements: (None)
+Data Elements
 
-Operations: create. Input Data Elements: (None). Parameters: (None).
+| Element Identifier | Element Name | Card. | Mutability | Data Type | Description |
+| ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
+| expiryDate | Expiry Date | 0-1 | read-only | Date | The last day on which the issued authorisation information is valid. |
+
+Operations: create, read. Input Data Elements: (None). Parameters: (None).
 
 Object: authInfoExpiryMessage
 
@@ -873,9 +917,9 @@ Data Elements
 | ------------------ | ------------ | ----- | ---------- | --------- | ----------- |
 | expiryDate | Expiry Date | 1 | read-only | Timestamp | The date and time of the expiry of the authorisation information. |
 
-Object: authInfoIssueMessage
+Object: authInfoDirectToRegistrantMessage
 
-Object Name: Authorisation Information Issue Message Object
+Object Name: Authorisation Information Direct-to-Registrant Message Object
 
 Object Type: Component
 
@@ -907,15 +951,15 @@ Data Elements
 
 # Security Considerations {#security}
 
-The extension inherits the authentication and authorisation services of the objects it extends [@!I-D.wullink-rpp-extension-guidelines, section 12]. Only the sponsoring client creates, reads, and deletes an Authorisation Information Process Object, and a server queues a message of the extension for the sponsoring client of the domain name only.
+The extension inherits the authentication and authorisation services of the objects it extends [@!I-D.wullink-rpp-extension-guidelines, section 12]. Only the sponsoring client creates, reads, and deletes an Authorisation Information Process Object and reads an Authorisation Information Direct-to-Registrant Process Object, and a server queues a message of the extension for the sponsoring client of the domain name only.
 
 The Authorisation Information of an Authorisation Information Process Object is a secret that authorises a transfer of the domain name. The server returns it in no operation (#auth-info-process-data-elements). A server MUST NOT record it in logs. An expiry date limits the time in which authorisation information that became known to a third party can be used.
 
-Any client can create an Authorisation Information Issue Process Object for any domain name. The server delivers the authorisation information to the registrants only, by a channel outside the protocol, and informs the sponsoring client, so that neither the requesting client nor the sponsoring client learns it. A server that rejects a Create while issued authorisation information is valid (#auth-info-issue-process-create) limits how often a client can cause a delivery to the registrants.
+Any client can create an Authorisation Information Direct-to-Registrant Process Object for any domain name. The server delivers the authorisation information to the registrants only, by a channel outside the protocol, and informs the sponsoring client, so that neither the requesting client nor the sponsoring client learns it. Its Read returns the expiry date only. A server that rejects a Create while issued authorisation information is valid (#auth-info-direct-to-registrant-process-create) limits how often a client can cause a delivery to the registrants.
 
 # Privacy Considerations {#privacy}
 
-The server delivers issued authorisation information with the contact data that it holds for the registrants. The Authorisation Information Issue Process Object discloses none of it to the requesting client.
+The server delivers issued authorisation information with the contact data that it holds for the registrants. The Authorisation Information Direct-to-Registrant Process Object discloses none of it to the requesting client.
 
 The message types name a domain name and carry no contact information. The privacy considerations of the Registry Notice Object [@!RPP-MESSAGES] apply to the notices of the Authorisation Information Withdrawal Message Object.
 
@@ -932,6 +976,8 @@ None.
 ## 0.1.0
 
 * initial version: the authorisation information process and authorisation information issue process objects, their data elements of the processes object, and the authorisation information expiry, issue and withdrawal message types, moved from the extension de.denic.rpp.rri 0.3.0 #262
+* rename the authorisation information issue process object to authorisation information direct-to-registrant process object, with the path segment authInfoDirectToRegistrantProcesses, and the authorisation information issue message type to authorisation information direct-to-registrant message type #279
+* add the read of the authorisation information direct-to-registrant process object, which returns the expiry date of the issued authorisation information to the sponsoring client #279
 
 {backmatter}
 

@@ -14,7 +14,7 @@ REFERENCE = {"@type": "authInfoProcess", "processId": "1"}
 
 
 def test_the_processes_of_the_domain_read_hold_the_processes_of_both_extensions():
-    processes = {"@type": "processes", "authInfoProcess": [REFERENCE], "authInfoIssueProcess": [{"@type": "authInfoIssueProcess", "processId": "2"}],
+    processes = {"@type": "processes", "authInfoProcess": [REFERENCE], "authInfoDirectToRegistrantProcess": [{"@type": "authInfoDirectToRegistrantProcess", "processId": "2"}],
                  "verificationProcess": [{"@type": "verificationProcess", "processId": "3"}],
                  "releaseProcess": [{"@type": "releaseProcess", "processId": "4"}]}
 
@@ -39,7 +39,7 @@ def test_without_the_extension_the_processes_of_the_authinfo_are_refused():
 
 
 EXPECTED = {
-    "authInfo2Notify": {"@type": "authInfoIssueMessage", "objectType": "domainName", "objectId": "foo.de"},
+    "authInfo2Notify": {"@type": "authInfoDirectToRegistrantMessage", "objectType": "domainName", "objectId": "foo.de"},
     "authInfoExpire": {"@type": "authInfoExpiryMessage", "objectType": "domainName", "objectId": "foo.de",
                        "expiryDate": "2026-11-13T23:00:00.000000Z"},
     "authInfo2Delete": {"@type": "authInfoWithdrawalMessage", "objectType": "domainName", "objectId": "foo.de",
@@ -73,7 +73,7 @@ def test_a_preset_without_the_extension_gets_a_service_notice_and_with_it_the_me
 
 def test_the_leaves_of_the_profile_are_those_of_both_extensions():
     assert RRI_PROFILE.domainName.processes.authInfoProcess.operations == ("create", "read", "delete")
-    assert RRI_PROFILE.domainName.processes.authInfoIssueProcess.operations == ("create",)
+    assert RRI_PROFILE.domainName.processes.authInfoDirectToRegistrantProcess.operations == ("create", "read")
     assert RRI_PROFILE.domainName.processes.verificationProcess.operations == ("read",)
     assert RRI_PROFILE.domainName.processes.releaseProcess.operations == ("create",)
     assert RRI_PROFILE.domainName.abuse.max_count == 1

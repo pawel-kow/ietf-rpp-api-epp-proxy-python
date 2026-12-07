@@ -24,7 +24,7 @@ REPLIES = Path(__file__).parent / "rri_replies"
 # the RRI msgType of each reply, and the RPP message type it is read as
 TYPES = {
     "expireWarning": "domainExpiryWarningMessage", "expire": "domainExpiryMessage",
-    "authInfoExpire": "authInfoExpiryMessage", "authInfo2Notify": "authInfoIssueMessage",
+    "authInfoExpire": "authInfoExpiryMessage", "authInfo2Notify": "authInfoDirectToRegistrantMessage",
     "chprovAuthInfo": "transferOutcomeMessage", "domainDelete": "domainDeletionMessage",
     "authInfo2Delete": "authInfoWithdrawalMessage", "lockCreate": "domainLockMessage",
     "lockDelete": "domainUnlockMessage", "domainUpdate": "domainUpdateMessage", "domainTransit": "domainReleaseMessage",

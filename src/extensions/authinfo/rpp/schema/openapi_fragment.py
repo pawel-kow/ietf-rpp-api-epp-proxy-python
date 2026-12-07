@@ -6,7 +6,7 @@ HANDLERS = "extensions.authinfo.rpp.handlers"
 
 PROCESSES = (
     ProcessPaths("authInfoProcess", "domainNameAuthInfoProcesses", f"{HANDLERS}.auth_info_process_handlers"),
-    ProcessPaths("authInfoIssueProcess", "domainNameAuthInfoIssueProcesses", f"{HANDLERS}.auth_info_issue_process_handlers"),
+    ProcessPaths("authInfoDirectToRegistrantProcess", "domainNameAuthInfoDirectToRegistrantProcesses", f"{HANDLERS}.auth_info_direct_to_registrant_process_handlers"),
 )
 
 

@@ -436,7 +436,7 @@ The "ensure gone" case is the same with `remove` and `match`, and EPP answers 23
 
 - The Authorisation Information Object (data-objects §9.12) is a method and a value. It has no expiry date, while a registry may limit its lifetime and let the sponsor choose it: DENIC RRI's AuthInfo1 takes an expiry date (`YYYYMMDD`, [rri-5.0-reference.md](../docs/rri/rri-5.0-reference.md) §6.15), and the domain INFO shows it. The drafts give no place to set or read it.
 - A registry may issue authorisation information itself, on request of any registrar, and deliver it to the registrants outside the protocol: DENIC RRI CREATE-AUTHINFO2 (§6.17). The drafts define no operation for it.
-- **Proxy (#250, #262):** two Process Objects of the `io.github.pawel-kow.rpp.authinfo` extension on the domain, `authInfoProcess` (create with `authInfo` and an optional `expiryDate`, read of the expiry date, delete) and `authInfoIssueProcess` (create only, by any client). The domain `authInfo` stays, with the registry's default lifetime, and is the same AuthInfo1 as the `authInfoProcess`.
+- **Proxy (#250, #262, #279):** two Process Objects of the `io.github.pawel-kow.rpp.authinfo` extension on the domain, `authInfoProcess` (create with `authInfo` and an optional `expiryDate`, read of the expiry date, delete) and `authInfoDirectToRegistrantProcess` (create by any client, read of the expiry date by the sponsor). The domain `authInfo` stays, with the registry's default lifetime, and is the same AuthInfo1 as the `authInfoProcess`.
 - **Upstream:** [ietf-wg-rpp/draft-ietf-rpp-data-objects#237](https://github.com/ietf-wg-rpp/draft-ietf-rpp-data-objects/issues/237)
 
 ## Process reference without a Process ID
