@@ -4,7 +4,7 @@
       "contains": "create"
     }
   },
-  "test_id": "test8-issue_authinfo2",
+  "test_id": "test8-direct_to_registrant_authinfo2",
   "description": "Any client asks the registry to issue authorisation information, once, and it is never returned.",
   "setup": [
     {

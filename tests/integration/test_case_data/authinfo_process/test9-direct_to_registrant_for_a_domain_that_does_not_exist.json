@@ -4,7 +4,7 @@
       "contains": "create"
     }
   },
-  "test_id": "test9-issue_for_a_domain_that_does_not_exist",
+  "test_id": "test9-direct_to_registrant_for_a_domain_that_does_not_exist",
   "description": "The registry has no domain to issue authorisation information for.",
   "setup": [
     {

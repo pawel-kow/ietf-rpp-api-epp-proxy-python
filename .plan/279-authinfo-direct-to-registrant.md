@@ -34,15 +34,15 @@ Wire: path/@type/message type renames and the new Read, all as ac85c93 specifies
 - [x] Read: command, gateway, flow, handler, mapping, profile; last_valid_day moved to
       registry_adapter/rri/extensions/authinfo/expiry.py (737bb12)
 - [x] Unit tests (wire: read 200/404/403-before-404, 501 by preset) and integration cases test8 (501 step removed), test10 (new)
-- [~] Checks on the final commit: lint-imports, unit, smoke, MTEST (login refused 83000000010/13000000011: not reachable)
-- [ ] Draft PR
+- [x] Checks: lint-imports 48 kept; unit 4 failed (all test_debug_log.py, timestamp prefix; other session), 3720 passed;
+      MTEST reachable (passed); smoke "255 passed, 609 skipped in 787.31s", no failures; test8, test9, test10 of
+      authinfo_process pass against rri-mtest (3 passed).
+- [~] Draft PR
 
 ## Notes
-- MTEST reachability check failed: RRI login refused. MTEST run pending, hand over to the maintainer; the smoke run uses
-  epp-docker,epp-docker-checked.
+- MTEST ran (smoke covers it, and test8/9/10 explicitly).
 - The worktree .claude/worktrees/fix-main and branch fix-main-debug-log-wire belong to another session: untouched, never
-  committed (explicit paths with git add). test_debug_log failures are investigated there; I only report whether they
-  occur in my runs.
+  committed (explicit paths with git add). test_debug_log failures are investigated there.
 
 ## Open questions
 - Message-kind enum member name DIRECT_TO_REGISTRANT (recommended).
