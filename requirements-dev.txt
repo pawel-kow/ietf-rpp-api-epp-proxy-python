@@ -1,4 +1,4 @@
 -r requirements.txt
 import-linter==2.17
-xsdata[cli]==26.10
+xsdata[cli]==26.11.1
 openapi-spec-validator==0.9.0

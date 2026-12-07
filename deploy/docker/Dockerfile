@@ -6,7 +6,7 @@
 #
 # The base is pinned by the digest of its multi-architecture index (python:3.11-slim-bookworm, the version the project
 # is tested with). Renew it with: docker buildx imagetools inspect python:3.11-slim-bookworm
-ARG PYTHON_IMAGE=python:3.11-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39
+ARG PYTHON_IMAGE=python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
 
 FROM ${PYTHON_IMAGE} AS build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
