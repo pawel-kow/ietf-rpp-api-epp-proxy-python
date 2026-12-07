@@ -21,7 +21,7 @@ AuthInfoMessageKind.ISSUED -> DIRECT_TO_REGISTRANT, rri commands dir auth_info_d
 New: gateway `info(name)` -> AuthInfoProcess (sponsor_id, exists, expiry_date) from InfoData.auth_info2, reusing
 `last_valid_day` (info.py of auth_info_process); flow `read_auth_info_direct_to_registrant` (403 before 404, like
 read_auth_info_process); handler `_read`; mapping `model_to_rpp(process)` with expiryDate; profile layer ops
-["create","read"]; schema read def already has expiryDate. Tests: update names, add unit tests (wire, flow, 403/404/501,
+["create","read"]; schema read def already has expiryDate. Tests: update names, add unit tests (wire, flow, 403 before 404, 404,
 presets) and integration cases (read after create, 404, other RegAcc 403).
 
 ## Structural changes
@@ -60,3 +60,5 @@ M1 test10 200 step: fields expiryDate not_null (done). M2 no operations gating, 
 L1 404 on authInfo1-only INFO, both-dates test (done). L2 unreadable authInfo2 tests (done). L3 shared helper
 sponsor_only_existing in auth_info_process_flows.py (done). L4 DTO docstring (done). L5 architecture/testing docs (done).
 Then: full checks on the final commit, PR body updated, checkpoint 2.
+Round 1 results on 954626b: lint-imports 48 kept; unit 4 failed (test_debug_log.py, other session), 3724 passed; smoke 255 passed,
+609 skipped in 956.09s; test8/9/10 on rri-mtest 3 passed.
