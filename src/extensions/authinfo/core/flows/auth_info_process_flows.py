@@ -36,11 +36,10 @@ def create_auth_info_process(backend: RegistryBackend, setting: AuthInfoSetting,
     return MutationResult(mutation=created, stored=info.payload)
 
 
-def read_auth_info_process(backend: RegistryBackend, name: str,
-                           client_transaction_id) -> OperationResponse[AuthInfoProcess] | ErrorResponse:
-    """The expiry date of the authorisation information. Only the sponsor may read it, and a domain without it has no
-    such process."""
-    info = _gateways(backend).auth_info_processes.info(name, client_transaction_id=client_transaction_id)
+def sponsor_only_existing(backend: RegistryBackend, info: OperationResponse[AuthInfoProcess] | ErrorResponse,
+                          client_transaction_id) -> OperationResponse[AuthInfoProcess] | ErrorResponse:
+    """The INFO of a read of authorisation information: only the sponsor may read it (403, checked first, because INFO of
+    a foreign domain succeeds), and a domain without it has no such process (404)."""
     if isinstance(info, ErrorResponse):
         return info
     if (info.payload.sponsor_id or "").lower() != backend.sponsor_id.lower():
@@ -53,6 +52,14 @@ def read_auth_info_process(backend: RegistryBackend, name: str,
                              server_transaction_id=info.server_transaction_id,
                              client_transaction_id=client_transaction_id)
     return info
+
+
+def read_auth_info_process(backend: RegistryBackend, name: str,
+                           client_transaction_id) -> OperationResponse[AuthInfoProcess] | ErrorResponse:
+    """The expiry date of the authorisation information. Only the sponsor may read it, and a domain without it has no
+    such process."""
+    info = _gateways(backend).auth_info_processes.info(name, client_transaction_id=client_transaction_id)
+    return sponsor_only_existing(backend, info, client_transaction_id)
 
 
 def delete_auth_info_process(backend: RegistryBackend, name: str,

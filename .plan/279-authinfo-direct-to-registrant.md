@@ -8,7 +8,7 @@ Spec: commit ac85c93 (normative). Versions unchanged: authinfo 0.1.0, rri 0.4.0,
 2. Rename authInfoIssueMessage -> authInfoDirectToRegistrantMessage incl. the `type` filter value.
 3. New Read at `latest`: expiryDate (last valid day) from RRI domain INFO authInfo2. Only the sponsor (403 02201 checked
    before 404); 404 02303 without AuthInfo2; plain domain INFO as the authInfoProcess Read (no #278); easy to share
-   later; a backend without it answers 501 (profile operations).
+   later. Profile operations are NOT gated (round 1, M2 option b): the leaf is read by the test selectors only, as for authInfoProcess; a preset without the extension answers 400 02001, Update/Delete answer 501 02101 as no handler serves them.
 4. Versions unchanged.
 5. docs/agents/architecture.project.md code names updated.
 6. Failures in test_debug_log.py in the parallel run: check on main; if pre-existing, report for an issue, not fixed here.
@@ -33,7 +33,7 @@ Wire: path/@type/message type renames and the new Read, all as ac85c93 specifies
 - [x] Renames in src, tests, case files, architecture.project.md (ee5c7ea)
 - [x] Read: command, gateway, flow, handler, mapping, profile; last_valid_day moved to
       registry_adapter/rri/extensions/authinfo/expiry.py (737bb12)
-- [x] Unit tests (wire: read 200/404/403-before-404, 501 by preset) and integration cases test8 (501 step removed), test10 (new)
+- [x] Unit tests (wire: read 200/404/403-before-404; preset without the extension 400 02001) and integration cases test8 (501 step removed), test10 (new)
 - [x] Checks: lint-imports 48 kept; unit 4 failed (all test_debug_log.py, timestamp prefix; other session), 3720 passed;
       MTEST reachable (passed); smoke "255 passed, 609 skipped in 787.31s", no failures; test8, test9, test10 of
       authinfo_process pass against rri-mtest (3 passed).
@@ -54,3 +54,9 @@ Wire: path/@type/message type renames and the new Read, all as ac85c93 specifies
 - 403 integration case on another RegAcc, following delegation_check/test4-another_registrar_is_refused.json.
 - The 7 unit failures came from ac85c93; check only the 4 test_debug_log.py failures on main.
 - PR description states the wire contract change (path, @type, message type value, new Read).
+
+## Review round 1 (PR #302), orchestrator
+M1 test10 200 step: fields expiryDate not_null (done). M2 no operations gating, docs/plan/PR corrected (done).
+L1 404 on authInfo1-only INFO, both-dates test (done). L2 unreadable authInfo2 tests (done). L3 shared helper
+sponsor_only_existing in auth_info_process_flows.py (done). L4 DTO docstring (done). L5 architecture/testing docs (done).
+Then: full checks on the final commit, PR body updated, checkpoint 2.

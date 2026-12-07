@@ -238,6 +238,39 @@ def test_issue_read_answers_the_date_of_authinfo2():
     assert "<domain:info" in clients[0].sent[0]
 
 
+BOTH = DOMAIN_INFO.replace("<domain:authInfo1>2026-11-14T00:00:00+01:00</domain:authInfo1>",
+                           "<domain:authInfo1>2026-11-14T00:00:00+01:00</domain:authInfo1>"
+                           "<domain:authInfo2>2026-11-20T00:00:00+01:00</domain:authInfo2>")
+
+
+def test_each_read_answers_its_own_date_when_the_domain_has_both():
+    client, _ = setup(BOTH, BOTH)
+
+    first = client.get(LATEST, headers=HEADERS)
+    second = client.get(f"{ISSUE}/latest", headers=HEADERS)
+
+    assert first.json() == {"@type": "authInfoProcess", "expiryDate": "2026-11-13"}
+    assert second.json() == {"@type": "authInfoDirectToRegistrantProcess", "expiryDate": "2026-11-19"}
+
+
+def test_issue_read_of_a_domain_with_authinfo1_only_is_not_found():
+    client, _ = setup(DOMAIN_INFO)
+
+    response = client.get(f"{ISSUE}/latest", headers=HEADERS)
+
+    assert response.status_code == 404 and response.headers["RPP-Code"] == "02303"
+
+
+def test_issue_read_of_an_authinfo2_the_proxy_cannot_read_answers_the_type_only(caplog):
+    client, _ = setup(WITH_AUTHINFO2.replace("2026-11-14T00:00:00+01:00", "nonsense"))
+
+    response = client.get(f"{ISSUE}/latest", headers=HEADERS)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"@type": "authInfoDirectToRegistrantProcess"}
+    assert "authInfo2" in caplog.text and "nonsense" not in caplog.text
+
+
 def test_issue_read_of_a_domain_without_authinfo2_is_not_found():
     client, _ = setup(WITHOUT)
 

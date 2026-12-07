@@ -127,3 +127,14 @@ def test_an_instant_the_proxy_cannot_read_is_an_authinfo1_without_a_date_and_log
         process = info_with(stated)
         assert process.exists and process.expiry_date is None
     assert "authInfo1" in caplog.text and "nonsense" not in caplog.text
+
+
+def test_an_authinfo2_instant_the_proxy_cannot_read_is_an_authinfo2_without_a_date_and_logged_by_its_field(caplog):
+    both = DOMAIN_INFO.replace("<domain:authInfo1>2026-11-14T00:00:00+01:00</domain:authInfo1>",
+                               "<domain:authInfo2>nonsense</domain:authInfo2>")
+    rri, _ = backend(both)
+
+    process = rri.extension(EXTENSION_ID).auth_info_direct_to_registrants.info(NAME).payload
+
+    assert process.exists and process.expiry_date is None
+    assert "authInfo2" in caplog.text and "nonsense" not in caplog.text

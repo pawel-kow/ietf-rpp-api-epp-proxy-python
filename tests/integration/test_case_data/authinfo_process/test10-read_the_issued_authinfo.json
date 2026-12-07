@@ -131,7 +131,7 @@
       }
     },
     {
-      "comment": "Reads authInfoDirectToRegistrantProcess of domain ai10 as the sponsor; expects 200 with the expiry date. Reads back to prove the change above.",
+      "comment": "Reads authInfoDirectToRegistrantProcess of domain ai10 as the sponsor; expects 200 with an expiry date (not null). Reads back to prove the change above.",
       "request": {
         "method": "GET",
         "url": "/domainNames/ai10-{random_name}.{tld}/processes/authInfoDirectToRegistrantProcesses/latest",
@@ -150,6 +150,11 @@
         },
         "headers": {
           "RPP-Code": "01000"
+        },
+        "fields": {
+          "expiryDate": {
+            "type": "not_null"
+          }
         }
       }
     }
