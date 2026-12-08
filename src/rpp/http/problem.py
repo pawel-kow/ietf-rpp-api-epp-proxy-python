@@ -1,3 +1,4 @@
+import logging
 from http import HTTPStatus
 
 from connexion import ProblemException
@@ -10,6 +11,8 @@ from core.result.result_code import ResultCode
 from rpp.http.headers import problem_headers
 from rpp.http.preset_middleware import SELECTED_PRESET, SIGNALLING
 from rpp.schema.profile_constraint_violation import ProfileConstraintViolation
+
+logger = logging.getLogger(__name__)
 
 RPP_ERROR_TYPE = "urn:ietf:params:rpp:error"
 
@@ -48,12 +51,14 @@ def http_status(code: ResultCode) -> int:
 
 def raise_registry_error(resp: ErrorResponse):
     """Translates an error of the registry, or a refusal before any command, into a Problem Detail."""
-    raise ProblemException(
+    problem_exception = ProblemException(
         status=http_status(resp.code),
         title=resp.code.value[1],
         detail=f"{resp.registry_code} {resp.msg}" if getattr(resp, "registry_code", None) else resp.msg,
         headers=problem_headers(resp.code, resp.server_transaction_id),
     )
+    problem_exception.extension_data = getattr(resp, "extension_data", None) or {}
+    raise problem_exception
 
 
 def _default_result(status: int) -> ResultCode:
@@ -82,6 +87,21 @@ def _error(exc: ProblemException, headers: dict) -> dict:
     return error
 
 
+def _errors(exc: ProblemException, headers: dict, active_extensions=(), preset=None) -> list[dict]:
+    """The error object of the answer, then one of each extension that gave one and is active for the request (core §9: the
+    `errors` array may hold several). An extension's object has the members of an error object, and the reason of the
+    first one where it gave none."""
+    first = _error(exc, headers)
+    errors = [first]
+    for extension_id, member in (getattr(exc, "extension_data", None) or {}).items():
+        if extension_id in active_extensions:
+            errors.append({"reason": first["reason"], **member})
+        else:
+            logger.debug("The error object of %s is left out: it is not active for the request (preset: %s, active: %s)",
+                         extension_id, preset, list(active_extensions))
+    return errors
+
+
 def handle_rpp_error(request: ConnexionRequest, exc: ProblemException) -> ConnexionResponse:
     """Renders every error as a core §9 Problem Detail with the RPP response headers."""
     headers = {**problem_headers(_default_result(exc.status)), **(exc.headers or {})}
@@ -97,7 +117,8 @@ def handle_rpp_error(request: ConnexionRequest, exc: ProblemException) -> Connex
         type=RPP_ERROR_TYPE,
         instance=exc.instance,
         headers=headers,
-        ext={"errors": [_error(exc, headers)]},
+        ext={"errors": _errors(exc, headers, selected.request.extension_ids if selected is not None else (),
+                               selected.request.id if selected is not None else None)},
     )
 
 

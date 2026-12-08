@@ -4,6 +4,7 @@ from typing import Callable, Mapping, Sequence
 
 from registry_adapter.epp.epp_extensions.built_in import BUILT_IN
 from registry_adapter.epp.epp_extensions.epp_extension import EppExtension
+from registry_adapter.epp.epp_extensions.error_data import register_error_data
 
 
 @dataclass(frozen=True)
@@ -16,7 +17,8 @@ class EppExtensionPart:
     which the login names where the greeting offers them), and may have `gateways(client, ns_map, parts)` (an extension with
     objects, processes or handlers; `parts` are those of every extension of the backend, for the hooks of other extensions) and
     `MEMBERS`: the `MemberHook`s by object (`domainName`, `contact`, `host`), which the object's gateway calls through
-    `MemberHooks`."""
+    `MemberHooks`. It may also have `ERROR_DATA(result)`, which reads the error object the extension adds to `errors` from
+    the `<result>` of an error reply (a dict, empty for none)."""
     extension_id: str
     epp_extensions: tuple[EppExtension, ...]
     gateways: Callable[[object, dict[str, str], Sequence["EppExtensionPart"]], object] | None = None
@@ -33,6 +35,8 @@ def load_extension_parts(modules: dict[str, str], needing_gateways=frozenset()) 
             parts.append(EppExtensionPart(extension_id=extension_id, epp_extensions=tuple(module.EPP_EXTENSIONS),
                                           gateways=getattr(module, "gateways", None),
                                           members=dict(getattr(module, "MEMBERS", {}))))
+            if hasattr(module, "ERROR_DATA"):
+                register_error_data(extension_id, module.ERROR_DATA)
         except (ImportError, AttributeError) as e:
             raise ValueError(f"The EPP part {path!r} of the extension {extension_id} cannot be loaded: {e}") from e
         if extension_id in needing_gateways and parts[-1].gateways is None:

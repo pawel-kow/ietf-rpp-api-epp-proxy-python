@@ -21,6 +21,7 @@ from rpp.http.preset_middleware import PresetMiddleware
 from rpp.http.preset_signalling import HEADER_SIGNALLING, preset_signalling
 from rpp.http.request_presets import RequestPresets
 from rpp.http.middleware.line_feed_path_middleware import LineFeedPathMiddleware
+from rpp.http.middleware.scope_extensions_middleware import ScopeExtensionsMiddleware
 from rpp.http.rpp_app import RppApp
 from rpp.http.security.bearer_refusing_security_handler import BearerRefusingSecurityHandler
 from rpp.http.security.session_security_handler import SessionSecurityHandler
@@ -171,6 +172,7 @@ def create_app(sessions, profile: BackendProfile, discovery_settings=None, signa
         app.add_middleware(DebugLogMiddleware, position=MiddlewarePosition.BEFORE_EXCEPTION,
                            categories=debug_log_settings.rpp_debug_log_categories,
                            max_bytes=debug_log_settings.rpp_debug_log_max_bytes)
+    app.add_middleware(ScopeExtensionsMiddleware, position=MiddlewarePosition.BEFORE_EXCEPTION)
     app.add_middleware(
         CORSMiddleware,
         position=MiddlewarePosition.BEFORE_EXCEPTION,

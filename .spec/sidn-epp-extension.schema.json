@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/sidn-epp-extension.schema.json",
   "title": "RPP SIDN EPP extension",
-  "description": "Adds the properties of the CIRA Fury-2.1 EPP extension (urn:ietf:params:xml:ns:fury-2.1) to a domain name, a contact and a host.",
+  "description": "Adds the properties of the CIRA Fury-2.1 EPP extension (urn:ietf:params:xml:ns:fury-2.1) to a domain name, a contact and a host, and an error object with the ciraCode to the errors of an answer.",
   "rpp:extension": {
     "name": "RPP SIDN EPP",
     "id": "nl.sidn.rpp.epp",
@@ -21,6 +21,17 @@
     "#/$defs/host.update": "#/$defs/ext.sidn-epp.object.update"
   },
   "$defs": {
+    "ext.sidn-epp.error": {
+      "type": "object",
+      "title": "SIDN error object",
+      "description": "An additional error object (core §9) in the errors array of a request the extension is active for: the Fury ciraCode of the registry and the reason of the same EPP extValue. It follows the error object of the answer.",
+      "properties": {
+        "type": { "const": "urn:nl:sidn:rpp:error" },
+        "result": { "type": "integer", "description": "The ciraCode of the registry." },
+        "reason": { "type": "string", "description": "The reason the registry gave with the ciraCode; the reason of the first error where it gave none." }
+      },
+      "required": ["type", "result", "reason"]
+    },
     "properties": {
       "type": "object",
       "title": "Properties",
