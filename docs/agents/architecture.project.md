@@ -250,7 +250,9 @@ flow, the port and the EPP commands of one object.
    extensions, not one to one: `EPP_EXTENSIONS` names those it uses (several parts may share one), `MEMBERS` its
    `MemberHook`s by object (`domainName`, `contact`, `host`: `read(epp)`, `create(value)`, `update(ExtensionChange)`,
    each giving xsdata elements for the command's `<extension>`), and `gateways(client, ns_map, parts)` its objects, which
-   `EppBackend.extension(id)` gives. The gateways call the hooks through `MemberHooks`: an INFO fills `extensions`, a
+   `EppBackend.extension(id)` gives. `ERROR_DATA(result)` (optional) reads the error object the extension adds to `errors`
+   from the `<result>` of an error reply (`ErrorResponse.extension_data`, by extension id; `epp_extensions/error_data.py`),
+   and `rpp/http/problem.py` appends it only for a request the extension is active for. The gateways call the hooks through `MemberHooks`: an INFO fills `extensions`, a
    create and an update add the elements, and a part whose elements need an EPP extension the server lacks is a 501
    `UNIMPLEMENTED_EXTENSION` per request (the session is opened per user, after start, so nothing is refused at start;
    `EppBackend.connect` logs a warning). A value a hook cannot state raises `UnsupportedFeature`, answered before

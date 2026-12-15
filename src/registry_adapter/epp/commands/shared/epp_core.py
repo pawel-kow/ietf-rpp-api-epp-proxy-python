@@ -1,6 +1,10 @@
 from core.result.error_response import ErrorResponse
 from core.result.result_code import ResultCode
 from registry_adapter.common.xmlsafe.xml_helper import decode_xml
+from registry_adapter.epp.epp_extensions.error_data import read_error_data
+
+EPP_NS = {'epp': 'urn:ietf:params:xml:ns:epp-1.0'}
+
 
 def get_epp_error_response(xml_string: str, client_transaction_id: str | None) -> ErrorResponse:
     root = decode_xml(xml_string)
@@ -9,6 +13,7 @@ def get_epp_error_response(xml_string: str, client_transaction_id: str | None) -
         msg=get_epp_msg(root),
         server_transaction_id=get_epp_svTRID(root),
         client_transaction_id=get_epp_clTRID(root) if client_transaction_id is not None else None,
+        extension_data=read_error_data(root.find("./epp:response/epp:result", namespaces=EPP_NS)),
     )
 
 def get_epp_code(root):

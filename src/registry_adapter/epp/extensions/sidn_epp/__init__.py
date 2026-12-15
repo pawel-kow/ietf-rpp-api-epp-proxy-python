@@ -3,14 +3,20 @@ contact and a host, as the CIRA Fury-2.1 EPP extension.
 
 A create sends each property with its value. An update cannot change a value: it removes the old one and adds the new one,
 and removes a property that is no longer wanted with `remAll`."""
+import logging
+
 from extensions.sidn_epp.core.model.properties import Properties
 from registry_adapter.epp.epp_extensions.epp_extension import EppExtension
 from registry_adapter.epp.extensions.sidn_epp import fury_2_1 as fury
 from registry_adapter.epp.xml.extension_elements import find_extension
 
+logger = logging.getLogger(__name__)
+
 FURY = EppExtension(uri="urn:ietf:params:xml:ns:fury-2.1", prefix="fury")
 
 EPP_EXTENSIONS = (FURY,)
+
+EPP_NS = "urn:ietf:params:xml:ns:epp-1.0"
 
 
 def _values(properties) -> dict[str, str]:
@@ -48,6 +54,32 @@ class PropertyHooks:
         for prop in (info.properties.property if info is not None and info.properties is not None else []):
             values[prop.key] = prop.value[0].value if prop.value else ""
         return Properties(values=values)
+
+
+ERROR_TYPE = "urn:nl:sidn:rpp:error"
+
+
+def ERROR_DATA(result) -> dict:
+    """The error object of the extension for the first `<extValue>` of an error: `result` is the Fury `ciraCode` (an
+    integer) and `reason` the `<reason>` of that `extValue`. An `extValue` without a numeric `ciraCode` gives none."""
+    if result is None:
+        logger.debug("sidn_epp: no <result> element to read an extValue from")
+        return {}
+    ext_value = result.find(f"{{{EPP_NS}}}extValue")
+    if ext_value is None:
+        logger.debug("sidn_epp: the error result has no <extValue>")
+        return {}
+    code = ext_value.find(f"{{{EPP_NS}}}value/{{{FURY.uri}}}ciraCode")
+    text = code.text.strip() if code is not None and code.text else ""
+    if not text.isdigit():
+        logger.debug("sidn_epp: the <extValue> has no numeric fury:ciraCode (found %r)", text or None)
+        return {}
+    error = {"type": ERROR_TYPE, "result": int(text)}
+    reason = ext_value.findtext(f"{{{EPP_NS}}}reason")
+    if reason:
+        error["reason"] = reason
+    logger.debug("sidn_epp: read the error object %s from the <extValue>", error)
+    return error
 
 
 _HOOKS = PropertyHooks()
